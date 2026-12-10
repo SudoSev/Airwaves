@@ -1,8 +1,11 @@
+import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 enum ViewMode: String, CaseIterable, Identifiable {
     case list = "List"
-    case graph = "Graph"
+    case channels = "Channels"
+    case signal = "Signal"
     var id: String { rawValue }
 }
 
@@ -12,11 +15,20 @@ struct WiFiAnalyzerView: View {
 
     @State private var selectedBand: Band?
     @State private var viewMode: ViewMode = .list
-    @State private var sortOrder = [KeyPathComparator(\ScannedNetwork.rssi, order: .reverse)]
+    @State private var search = ""
+    @State private var exportError: String?
+    @State private var sortOrder = [KeyPathComparator(\TrackedNetwork.network.rssi, order: .reverse)]
+    @AppStorage(WiFiSettings.scanIntervalKey) private var scanInterval = WiFiSettings.defaultScanInterval
 
-    var filteredNetworks: [ScannedNetwork] {
-        ScannedNetwork.filter(scanner.networks, by: selectedBand)
+    var filteredNetworks: [TrackedNetwork] {
+        scanner.trackedNetworks
+            .filter { (selectedBand == nil || $0.network.band == selectedBand) && $0.network.matches(search: search) }
             .sorted(using: sortOrder)
+    }
+
+    /// Only networks ticked in the table's "Show" column appear in graphs.
+    var graphNetworks: [TrackedNetwork] {
+        filteredNetworks.filter { scanner.isShownInGraphs($0.id) }
     }
 
     var body: some View {
@@ -39,14 +51,21 @@ struct WiFiAnalyzerView: View {
             // Main View Switcher
             switch viewMode {
             case .list:
-                NetworkTableView(networks: filteredNetworks, sortOrder: $sortOrder)
-            case .graph:
-                ChannelGraphView(networks: filteredNetworks, selectedBand: selectedBand)
+                NetworkTableView(scanner: scanner, networks: filteredNetworks, sortOrder: $sortOrder)
+            case .channels:
+                ChannelGraphView(
+                    networks: graphNetworks.map(\.network),
+                    selectedBand: selectedBand,
+                    inactiveIDs: Set(graphNetworks.filter { !$0.isActive }.map(\.id))
+                )
+            case .signal:
+                SignalGraphView(networks: graphNetworks, selectedBand: selectedBand, now: scanner.lastScanDate ?? .now)
             }
 
             statusBar
         }
         .background(Theme.windowBackground)
+        .searchable(text: $search, prompt: "SSID, BSSID, security, mode")
         .toolbar {
             ToolbarItem(placement: .principal) {
                 // Single-select Band Pills; nil = All
@@ -69,6 +88,10 @@ struct WiFiAnalyzerView: View {
             }
 
             ToolbarItemGroup(placement: .primaryAction) {
+                Button("Export CSV", systemImage: "square.and.arrow.up", action: exportCSV)
+                    .help("Export all tracked networks as CSV")
+                    .disabled(scanner.tracked.isEmpty)
+
                 Button {
                     scanner.isPaused.toggle()
                 } label: {
@@ -99,17 +122,18 @@ struct WiFiAnalyzerView: View {
 
     private var statusBar: some View {
         HStack(spacing: 6) {
-            if let error = scanner.errorMessage {
+            if let error = exportError ?? scanner.errorMessage {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(Theme.warning)
             } else if let date = scanner.lastScanDate {
-                Text(selectedBand == nil
-                     ? "\(filteredNetworks.count) networks"
-                     : "\(filteredNetworks.count) of \(scanner.networks.count) networks")
+                let activeCount = filteredNetworks.filter(\.isActive).count
+                Text(filteredNetworks.count == scanner.tracked.count
+                     ? "\(filteredNetworks.count) networks (\(activeCount) active)"
+                     : "\(filteredNetworks.count) of \(scanner.tracked.count) networks (\(activeCount) active)")
                 Text("·")
                 Text("Updated \(date, style: .relative) ago")
                 Text("·")
-                Text(scanner.isPaused ? "Auto refresh paused" : "Auto refresh every 10 s")
+                Text(scanner.isPaused ? "Auto refresh paused" : "Auto refresh every \(scanInterval) s")
             } else {
                 Text("Scanning…")
             }
@@ -121,5 +145,19 @@ struct WiFiAnalyzerView: View {
         .padding(.vertical, 8)
         .background(Theme.cardBackground)
         .overlay(alignment: .top) { Rectangle().fill(Theme.border).frame(height: 1) }
+    }
+
+    private func exportCSV() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "airwaves-networks.csv"
+        panel.allowedContentTypes = [.commaSeparatedText]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let csv = WiFiCSV.make(scanner.trackedNetworks.sorted(using: sortOrder))
+            try csv.write(to: url, atomically: true, encoding: .utf8)
+            exportError = nil
+        } catch {
+            exportError = "Export failed: \(error.localizedDescription)"
+        }
     }
 }

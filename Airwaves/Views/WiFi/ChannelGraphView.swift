@@ -4,6 +4,7 @@ import SwiftUI
 struct ChannelGraphView: View {
     let networks: [ScannedNetwork]
     let selectedBand: Band?
+    var inactiveIDs: Set<ScannedNetwork.ID> = []
 
     @State private var hoveredID: ScannedNetwork.ID?
 
@@ -12,14 +13,14 @@ struct ChannelGraphView: View {
             Group {
                 if let selectedBand {
                     HStack(alignment: .top, spacing: 16) {
-                        BandCard(band: selectedBand, networks: networks, large: true, hoveredID: $hoveredID)
+                        BandCard(band: selectedBand, networks: networks, inactiveIDs: inactiveIDs, large: true, hoveredID: $hoveredID)
                         SideList(groups: [(selectedBand, networks)], showsBandHeaders: false, hoveredID: $hoveredID)
                     }
                 } else {
                     HStack(alignment: .top, spacing: 16) {
                         VStack(spacing: 12) {
                             ForEach(Band.allCases) { band in
-                                BandCard(band: band, networks: networks.filter { $0.band == band }, large: false, hoveredID: $hoveredID)
+                                BandCard(band: band, networks: networks.filter { $0.band == band }, inactiveIDs: inactiveIDs, large: false, hoveredID: $hoveredID)
                             }
                         }
                         SideList(groups: Band.allCases.map { band in (band, networks.filter { $0.band == band }) }, showsBandHeaders: true, hoveredID: $hoveredID)
@@ -49,20 +50,21 @@ private extension Band {
     }
 }
 
-private extension View {
+extension View {
     func card() -> some View {
         background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border, lineWidth: 1))
     }
 }
 
-private func countLabel(_ count: Int) -> String {
+func countLabel(_ count: Int) -> String {
     "\(count) \(count == 1 ? "network" : "networks")"
 }
 
 private struct BandCard: View {
     let band: Band
     let networks: [ScannedNetwork]
+    let inactiveIDs: Set<ScannedNetwork.ID>
     let large: Bool
     @Binding var hoveredID: ScannedNetwork.ID?
 
@@ -80,7 +82,7 @@ private struct BandCard: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: large ? 380 : 120)
             } else {
-                SpectrumChart(band: band, networks: networks, hoveredID: $hoveredID)
+                SpectrumChart(band: band, networks: networks, inactiveIDs: inactiveIDs, hoveredID: $hoveredID)
                     .frame(height: large ? 380 : 190)
             }
         }
@@ -99,6 +101,7 @@ private struct SpectrumVertex: Identifiable {
 private struct SpectrumChart: View {
     let band: Band
     let networks: [ScannedNetwork]
+    let inactiveIDs: Set<ScannedNetwork.ID>
     @Binding var hoveredID: ScannedNetwork.ID?
 
     private let noiseFloor: Double = -100
@@ -128,7 +131,7 @@ private struct SpectrumChart: View {
                         series: .value("AP", network.id)
                     )
                     .foregroundStyle(dimmed ? color.opacity(0.3) : color)
-                    .lineStyle(StrokeStyle(lineWidth: isHovered ? 3 : 2))
+                    .lineStyle(StrokeStyle(lineWidth: isHovered ? 3 : 2, dash: inactiveIDs.contains(network.id) ? [4, 3] : []))
                     .interpolationMethod(.monotone)
                 }
 
@@ -213,7 +216,7 @@ private struct SpectrumChart: View {
     }
 }
 
-private struct SideList: View {
+struct SideList: View {
     let groups: [(band: Band, networks: [ScannedNetwork])]
     let showsBandHeaders: Bool
     @Binding var hoveredID: ScannedNetwork.ID?

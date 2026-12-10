@@ -2,7 +2,7 @@ import CoreWLAN
 import Testing
 @testable import Airwaves
 
-private func mock(
+func mock(
     bssid: String? = nil,
     ssid: String? = "TestNet",
     rssi: Int = -50,

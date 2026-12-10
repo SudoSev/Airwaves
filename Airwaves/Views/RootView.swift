@@ -28,6 +28,7 @@ struct RootView: View {
     // Owned here so scanning continues while another tool is shown.
     @State private var scanner = WiFiScannerService()
     @State private var locationManager = LocationPermissionManager()
+    @AppStorage(WiFiSettings.scanIntervalKey) private var scanInterval = WiFiSettings.defaultScanInterval
 
     var body: some View {
         NavigationSplitView {
@@ -52,7 +53,7 @@ struct RootView: View {
             guard !scanner.isPaused else { return }
             while !Task.isCancelled {
                 await scanner.scan()
-                try? await Task.sleep(for: .seconds(10))
+                try? await Task.sleep(for: .seconds(scanInterval))
             }
         }
         // SSIDs only appear once access is granted, so rescan right away.
