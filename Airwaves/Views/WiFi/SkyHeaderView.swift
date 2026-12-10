@@ -76,6 +76,7 @@ struct SkyHeaderView: View {
 
 private struct ConnectedStats: View {
     let network: ScannedNetwork
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -84,6 +85,9 @@ private struct ConnectedStats: View {
             HStack(alignment: .firstTextBaseline, spacing: 5) {
                 Text("\(network.rssi)")
                     .font(.system(size: 34, weight: .semibold))
+                    .fontDesign(.rounded)
+                    .contentTransition(.numericText(value: Double(network.rssi)))
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: network.rssi)
                     .foregroundStyle(Theme.signalColor(for: network.rssi))
                 Text("dBm · \(SignalTier(rssi: network.rssi).label)")
                     .font(.system(size: 13))

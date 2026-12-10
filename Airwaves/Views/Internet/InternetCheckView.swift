@@ -23,6 +23,7 @@ final class InternetCheckModel {
 
 struct InternetCheckView: View {
     let model: InternetCheckModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -65,6 +66,7 @@ struct InternetCheckView: View {
     private func row(_ id: StepID, _ result: StepResult?) -> some View {
         HStack(spacing: 10) {
             Image(systemName: symbol(result?.status)).foregroundStyle(color(result?.status)).frame(width: 18)
+                .symbolEffect(.bounce, options: .nonRepeating, value: reduceMotion ? nil : result?.status)
                 .accessibilityLabel(label(result?.status))
             Text(id.title).font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.ink)
             Spacer(minLength: 8)

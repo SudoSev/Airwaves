@@ -28,6 +28,11 @@ struct LANScanView: View {
                 VStack(spacing: 0) {
                     header
                     deviceTable
+                        .overlay {
+                            if model.devices.isEmpty && !isScanning {
+                                ContentUnavailableView("No devices yet", systemImage: "desktopcomputer", description: Text("Click Scan to find devices on your Wi-Fi."))
+                            }
+                        }
                         .scrollContentBackground(.hidden)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                         .panelBackground()
@@ -133,7 +138,7 @@ struct LANScanView: View {
             }
             .width(min: 80, ideal: 90)
         }
-        .alternatingRowBackgrounds()
+        .alternatingRowBackgrounds(model.devices.isEmpty ? .disabled : .enabled)
         .contextMenu(forSelectionType: LANDevice.ID.self) { ids in
             let picked = model.devices.filter { ids.contains($0.id) }
             Button("Copy IP") { copy(picked.map(\.ip)) }.disabled(picked.isEmpty)

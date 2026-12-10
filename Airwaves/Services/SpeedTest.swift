@@ -40,8 +40,27 @@ enum SpeedTest {
         return output
     }
 
-    static func run() async -> NetworkQualityOutput? {
-        guard let json = try? await Shell.run("/usr/bin/networkQuality", ["-c"]) else { return nil }
+    /// Newest complete progress line, e.g. `Downlink: 399.691 Mbps, 978 RPM - Uplink: 22.051 Mbps, 1475 RPM`. Lines end in `\r`; the unfinished tail is ignored.
+    static func latestLive(in output: String) -> (download: Double, upload: Double)? {
+        let lines = output.split(omittingEmptySubsequences: false) { $0 == "\r" || $0 == "\n" }.dropLast()
+        for line in lines.reversed() {
+            if let m = line.firstMatch(of: #/Downlink: ([\d.]+) Mbps, \d+ RPM - Uplink: ([\d.]+) Mbps/#),
+               let down = Double(m.1), let up = Double(m.2) {
+                return (down, up)
+            }
+        }
+        return nil
+    }
+
+    /// networkQuality only prints live progress to a terminal, so it runs under `script`; the final JSON goes to a temp file.
+    static func run(progress: @escaping @MainActor @Sendable (_ download: Double, _ upload: Double) -> Void) async -> NetworkQualityOutput? {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("airwaves-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let ran = try? await Shell.run("/usr/bin/script", ["-q", "/dev/null", "/usr/bin/networkQuality", "-c\(file.path)"]) { output in
+            guard let live = latestLive(in: output) else { return }
+            Task { @MainActor in progress(live.download, live.upload) }
+        }
+        guard ran != nil, let json = try? String(contentsOf: file, encoding: .utf8) else { return nil }
         return parse(json)
     }
 }

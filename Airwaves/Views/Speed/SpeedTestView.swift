@@ -11,12 +11,20 @@ final class SpeedTestModel {
 
     private(set) var state = State.idle
     private(set) var history = SpeedTestHistory.load()
+    /// Mbps, updated while a test runs.
+    private(set) var liveDownload = 0.0
+    private(set) var liveUpload = 0.0
     private var task: Task<Void, Never>?
 
     func start() {
         state = .running(since: .now)
+        liveDownload = 0
+        liveUpload = 0
         task = Task {
-            let output = await SpeedTest.run()
+            let output = await SpeedTest.run { [self] download, upload in
+                liveDownload = download
+                liveUpload = upload
+            }
             guard !Task.isCancelled else { return } // Stop already reset the state
             guard let output else { state = .failed; return }
             let result = SpeedTestResult(date: .now, output: output)
@@ -29,6 +37,8 @@ final class SpeedTestModel {
     func stop() {
         task?.cancel()
         state = .idle
+        liveDownload = 0
+        liveUpload = 0
     }
 
     func clearHistory() {
@@ -39,17 +49,23 @@ final class SpeedTestModel {
 
 struct SpeedTestView: View {
     let model: SpeedTestModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
             header
-            ScrollView {
-                if !model.history.isEmpty {
-                    historySection
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(16)
-                        .panelBackground()
-                        .padding(20)
+            if case .idle = model.state, model.history.isEmpty {
+                ContentUnavailableView("No tests yet", systemImage: "speedometer", description: Text("Click Start Test to measure your internet speed."))
+                    .frame(maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    if !model.history.isEmpty {
+                        historySection
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(16)
+                            .panelBackground()
+                            .padding(20)
+                    }
                 }
             }
         }
@@ -95,22 +111,16 @@ struct SpeedTestView: View {
     }
 
     @ViewBuilder private var panel: some View {
-        if case .result(let result) = model.state {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 12) {
-                    tile("Download", SpeedTest.formatMbps(result.output.dlThroughput), unit: "Mbps")
-                    tile("Upload", SpeedTest.formatMbps(result.output.ulThroughput), unit: "Mbps")
-                    tile("Responsiveness", SpeedTest.formatNumber(result.output.responsiveness), unit: "RPM")
-                }
-                (Text("Idle latency \(SpeedTest.formatNumber(result.output.baseRtt, decimals: 1)) ms · Tested ")
-                    + Text(result.date, style: .relative)
-                    + Text(" ago" + (result.output.interfaceName.map { " over \($0)" } ?? "")))
-                    .font(.system(size: 12))
-                    .foregroundStyle(Theme.secondaryInk)
-            }
-            .padding(.horizontal, 20)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        } else {
+        switch model.state {
+        case .running:
+            dialPanel(download: model.liveDownload, upload: model.liveUpload, responsiveness: nil)
+        case .result(let result):
+            dialPanel(
+                download: (result.output.dlThroughput ?? 0) / 1_000_000,
+                upload: (result.output.ulThroughput ?? 0) / 1_000_000,
+                responsiveness: result.output.responsiveness
+            )
+        case .idle, .failed:
             VStack(spacing: 4) {
                 Text("No results yet").font(.system(size: 15, weight: .semibold))
                 Text("Your download, upload and responsiveness appear here.")
@@ -120,6 +130,62 @@ struct SpeedTestView: View {
             .foregroundStyle(Theme.ink)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+
+    private func dialPanel(download: Double, upload: Double, responsiveness: Double?) -> some View {
+        // Log scale: 1 Mbps is empty, 1000 Mbps is full.
+        let fraction = log10(min(max(download, 1), 1000)) / 3
+        return VStack(spacing: 10) {
+            ZStack(alignment: .bottom) {
+                // Full circle sized to the dial width, then cropped to its top half.
+                ZStack {
+                    Circle().trim(from: 0.5, to: 1)
+                        .stroke(Theme.accent.opacity(0.15), style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                    Circle().trim(from: 0.5, to: 0.5 + fraction / 2)
+                        .stroke(Theme.accent, style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: fraction)
+                }
+                .padding(6)
+                .frame(width: 180, height: 180)
+                .frame(height: 96, alignment: .top)
+                .clipped()
+                VStack(spacing: 0) {
+                    rollingNumber(download, size: 34)
+                    Text("Mbps").font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
+                    Text("Download").font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Download \(SpeedTest.formatNumber(download, decimals: 1)) Mbps")
+            }
+            HStack(spacing: 28) {
+                labeled("Upload", rollingNumber(upload, size: 15), unit: "Mbps")
+                labeled("Responsiveness", responsiveness.map { rollingNumber($0, size: 15, decimals: 0) }, unit: "RPM")
+            }
+        }
+        .foregroundStyle(Theme.ink)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func rollingNumber(_ value: Double, size: CGFloat, decimals: Int = 1) -> some View {
+        Text(SpeedTest.formatNumber(value, decimals: decimals))
+            .font(.system(size: size, weight: .semibold))
+            .fontDesign(.rounded)
+            .monospacedDigit()
+            .contentTransition(.numericText(value: value))
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: value)
+    }
+
+    private func labeled(_ title: String, _ value: (some View)?, unit: String) -> some View {
+        HStack(spacing: 6) {
+            Text(title).font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
+            if let value {
+                value
+                Text(unit).font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
+            } else {
+                Text("measuring").font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private var historySection: some View {
@@ -140,16 +206,5 @@ struct SpeedTestView: View {
                 .accessibilityElement(children: .combine)
             }
         }
-    }
-
-    private func tile(_ title: String, _ value: String, unit: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
-            Text(value).font(.system(size: 34, weight: .semibold, design: .monospaced)).foregroundStyle(Theme.ink)
-            Text(unit).font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title) \(value) \(unit)")
     }
 }

@@ -125,6 +125,7 @@ struct WiFiAnalyzerView: View {
                             ProgressView().controlSize(.small)
                         } else {
                             Image(systemName: "arrow.clockwise").foregroundStyle(Theme.go)
+                                .symbolEffect(.bounce, options: .nonRepeating, value: reduceMotion ? nil : scanner.lastScanDate)
                         }
                         Text("Scan")
                     }

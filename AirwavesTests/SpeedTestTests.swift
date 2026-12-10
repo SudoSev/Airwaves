@@ -48,3 +48,13 @@ struct SpeedTestTests {
         #expect(trimmed.last?.date == Date(timeIntervalSince1970: 5))
     }
 }
+
+struct SpeedTestLiveTests {
+    @Test func parsesNewestCompleteLine() throws {
+        let output = "Downlink: 100.5 Mbps, 900 RPM - Uplink: 10.0 Mbps, 800 RPM\rDownlink: 399.691 Mbps, 978 RPM - Uplink: 22.051 Mbps, 1475 RPM\rDownlink: 4"
+        let live = try #require(SpeedTest.latestLive(in: output))
+        #expect(live.download == 399.691) // the trailing "Downlink: 4" is unfinished and ignored
+        #expect(live.upload == 22.051)
+        #expect(SpeedTest.latestLive(in: "Starting...\r") == nil)
+    }
+}

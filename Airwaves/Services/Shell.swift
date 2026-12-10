@@ -2,7 +2,8 @@ import Foundation
 
 enum Shell {
     /// Returns stdout. A non-zero exit status does not throw (ping exits 2 when nothing replies); only a launch failure does.
-    static func run(_ executable: String, _ arguments: [String]) async throws -> String {
+    /// `onOutput` receives all output so far each time more arrives.
+    static func run(_ executable: String, _ arguments: [String], onOutput: (@Sendable (String) -> Void)? = nil) async throws -> String {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
@@ -13,7 +14,11 @@ enum Shell {
         return try await withTaskCancellationHandler {
             try await Task.detached {
                 try process.run()
-                let data = out.fileHandleForReading.readDataToEndOfFile()
+                var data = Data()
+                while case let chunk = out.fileHandleForReading.availableData, !chunk.isEmpty {
+                    data += chunk
+                    onOutput?(String(decoding: data, as: UTF8.self))
+                }
                 process.waitUntilExit()
                 return String(decoding: data, as: UTF8.self)
             }.value

@@ -19,7 +19,7 @@ struct SkyHeader<Accessory: View, Panel: View>: View {
             .fixedSize(horizontal: false, vertical: true)
         } right: {
             panel
-                .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 16))
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
                 .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
         }
         .padding(.horizontal, 28)

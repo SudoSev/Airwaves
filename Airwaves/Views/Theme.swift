@@ -8,7 +8,6 @@ enum Theme {
     static let ink = dynamic(0x10243A, 0xE6EEF8)
     static let secondaryInk = dynamic(0x4A6178, 0x9FB2C8)
     static let accent = dynamic(0x2B73C9, 0x5AA9F0)
-    static let sidebarBackground = dynamic(0xE6EEF8, 0x101B28)
     static let warning = dynamic(0xB45309, 0xFBBF24)
 
     /// Header gradient by health: blue when good, amber when fair, slate when weak or unknown.

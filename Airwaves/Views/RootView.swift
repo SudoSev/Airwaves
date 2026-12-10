@@ -21,6 +21,15 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .speed: "speedometer"
         }
     }
+
+    var color: Color {
+        switch self {
+        case .wifi: .blue
+        case .lan: .green
+        case .internet: .orange
+        case .speed: .purple
+        }
+    }
 }
 
 struct RootView: View {
@@ -36,7 +45,16 @@ struct RootView: View {
     var body: some View {
         NavigationSplitView {
             List(SidebarItem.allCases, selection: $selection) { item in
-                Label(item.title, systemImage: item.symbol).tag(item)
+                Label {
+                    Text(item.title)
+                } icon: {
+                    Image(systemName: item.symbol)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 20, height: 20)
+                        .background(item.color, in: RoundedRectangle(cornerRadius: 5))
+                }
+                .tag(item)
             }
             .listStyle(.sidebar)
             .safeAreaInset(edge: .bottom) {
@@ -49,8 +67,6 @@ struct RootView: View {
                 .labelsHidden()
                 .padding(12)
             }
-            .scrollContentBackground(.hidden)
-            .background(Theme.sidebarBackground)
             .navigationSplitViewColumnWidth(min: 190, ideal: 210)
         } detail: {
             switch selection {
