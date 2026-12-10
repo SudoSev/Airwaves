@@ -43,7 +43,9 @@ struct InternetCheckView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ScreenBar(title: "Internet Check")
+            ScreenBar(title: "Internet Check") {
+                reportMenu
+            }
             header
             Text("Contacts your router, Cloudflare (1.1.1.1), Google (8.8.8.8) and Apple (apple.com). Nothing is stored or shared.")
                 .font(.system(size: 12))
@@ -53,6 +55,20 @@ struct InternetCheckView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.windowBackground)
+    }
+
+    private var reportMenu: some View {
+        let report = model.verdict.flatMap { verdict in
+            model.checkedAt.map {
+                ProviderReport.text(date: $0, verdict: verdict, steps: Array(model.results.values), speedTests: SpeedTestHistory.load())
+            }
+        }
+        return Menu("Create Report") {
+            Button("Save as PDF...") { report.map(ProviderReport.savePDF) }
+            Button("Copy as Text") { report.map(ProviderReport.copy) }
+        }
+        .fixedSize()
+        .disabled(report == nil)
     }
 
     private var header: some View {

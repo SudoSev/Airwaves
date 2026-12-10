@@ -20,3 +20,14 @@ struct InternetCheckTests {
     }
     @Test func webFailWithEverythingElseOkIsWebsitesBlocked() { #expect(verdict(web: .fail) == .websitesBlocked) }
 }
+
+struct ProviderReportTests {
+    @Test func listsStepsAndLimitsSpeedTestsToFive() {
+        let steps = StepID.allCases.map { StepResult(id: $0, status: .pass, detail: "ok \($0.title)", durationMs: 0) }
+        let tests = (0..<7).map { _ in SpeedTestResult(date: .now, output: NetworkQualityOutput(dlThroughput: 100_000_000)) }
+        let text = ProviderReport.text(date: .now, verdict: .online, steps: steps, speedTests: tests)
+        #expect(text.contains("Online\n- Network connection: ok Network connection"))
+        #expect(text.components(separatedBy: "100.0 Mbps down").count - 1 == 5)
+        #expect(ProviderReport.text(date: .now, verdict: .online, steps: steps, speedTests: []).hasSuffix("No speed tests yet"))
+    }
+}

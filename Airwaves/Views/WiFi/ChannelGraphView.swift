@@ -101,7 +101,12 @@ struct ChannelGraphView: View {
 }
 
 private extension ScannedNetwork {
-    var peakLabel: String { "\(ssid) · \(SignalTier(rssi: rssi).label)" }
+    var peakLabel: String { "\(shortSSID) · \(SignalTier(rssi: rssi).label)" }
+
+    /// Middle-truncated to 16 characters so crowded graphs stay readable.
+    private var shortSSID: String {
+        ssid.count <= 16 ? ssid : "\(ssid.prefix(8))…\(ssid.suffix(7))"
+    }
 }
 
 private extension Band {
@@ -391,12 +396,13 @@ private struct SpectrumChart: View {
     }
 }
 
-/// Up to 5 strongest named networks whose label boxes don't overlap, strongest first.
+/// Up to 12 strongest named networks whose label boxes don't overlap, strongest first, about one per 70 pt of plot width.
 /// Label geometry is estimated: ~7 pt per character, 16 pt tall, centered above the peak.
 func labelledIDs(_ networks: [ScannedNetwork], band: Band, plotSize: CGSize, floor: Double = -100, ceiling: Double = -20) -> Set<ScannedNetwork.ID> {
     let x = band.xDomain
     var placed: [CGRect] = []
     var ids: Set<ScannedNetwork.ID> = []
+    let limit = min(12, max(1, Int(plotSize.width / 70)))
     for n in networks.filter({ !$0.isHidden }).sorted(by: { $0.rssi > $1.rssi }) {
         let w = Double(n.peakLabel.count) * 7
         let cx = (Double(n.centerChannel) - x.lowerBound) / (x.upperBound - x.lowerBound) * plotSize.width
@@ -405,7 +411,7 @@ func labelledIDs(_ networks: [ScannedNetwork], band: Band, plotSize: CGSize, flo
         if placed.contains(where: { $0.intersects(box) }) { continue }
         placed.append(box)
         ids.insert(n.id)
-        if ids.count == 12 { break }
+        if ids.count == limit { break }
     }
     return ids
 }

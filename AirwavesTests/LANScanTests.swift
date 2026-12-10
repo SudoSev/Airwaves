@@ -44,6 +44,13 @@ struct LANScanTests {
         #expect(!LANScan.isPrivateMAC(""))
     }
 
+    @Test func looksUpVendorFromMAC() {
+        #expect(LANScan.vendor(forMAC: "f0:d1:a9:11:22:33") == "Apple")
+        #expect(LANScan.vendor(forMAC: "0:e:58:1:2:3") == "Sonos")
+        #expect(LANScan.vendor(forMAC: "f2:d1:a9:11:22:33") == nil)
+        #expect(LANScan.vendor(forMAC: "") == nil)
+    }
+
     @Test func ipSortKeyIsNumeric() {
         let nine = LANDevice(ip: "192.0.2.9", hostname: "", mac: "", latencyMs: nil, tags: [])
         let ten = LANDevice(ip: "192.0.2.10", hostname: "", mac: "", latencyMs: nil, tags: [])

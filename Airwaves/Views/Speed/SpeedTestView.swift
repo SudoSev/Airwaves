@@ -1,3 +1,4 @@
+import Charts
 import SwiftUI
 
 @MainActor @Observable
@@ -200,6 +201,7 @@ struct SpeedTestView: View {
                 Button("Clear History", action: model.clearHistory)
             }
             VStack(alignment: .leading, spacing: 8) {
+                if model.history.count >= 2 { historyChart }
                 ForEach(model.history) { result in
                 HStack {
                     Text(result.date.formatted(date: .abbreviated, time: .shortened))
@@ -215,5 +217,32 @@ struct SpeedTestView: View {
             .padding(16)
             .panelBackground()
         }
+    }
+
+    private var historyChart: some View {
+        let results = model.history.reversed() as [SpeedTestResult] // oldest to newest
+        return Chart {
+            ForEach(results) { result in
+                series("Download", result.date, (result.output.dlThroughput ?? 0) / 1_000_000)
+            }
+            ForEach(results) { result in
+                series("Upload", result.date, (result.output.ulThroughput ?? 0) / 1_000_000)
+            }
+        }
+        .chartForegroundStyleScale(["Download": Theme.accent, "Upload": Theme.secondaryInk])
+        .chartLegend(position: .top, alignment: .trailing)
+        .chartYAxisLabel("Mbps")
+        .frame(height: 110)
+        .padding(.bottom, 8)
+    }
+
+    @ChartContentBuilder
+    private func series(_ name: String, _ date: Date, _ mbps: Double) -> some ChartContent {
+        LineMark(x: .value("Date", date), y: .value("Mbps", mbps), series: .value("Series", name))
+            .foregroundStyle(by: .value("Series", name))
+            .opacity(name == "Upload" ? 0.6 : 1)
+        PointMark(x: .value("Date", date), y: .value("Mbps", mbps))
+            .foregroundStyle(by: .value("Series", name))
+            .opacity(name == "Upload" ? 0.6 : 1)
     }
 }

@@ -9,7 +9,7 @@ struct LANDevice: Identifiable, Codable, Sendable, Equatable {
 
     var id: String { ip }
     var ipSortKey: UInt32 { LANScan.ipv4(ip) ?? 0 }
-    var displayName: String { hostname.isEmpty ? "Unknown" : hostname }
+    var displayName: String { hostname.isEmpty ? LANScan.vendor(forMAC: mac) ?? "Unknown" : hostname }
     var latencySort: Double { latencyMs ?? .infinity }
 }
 
@@ -61,6 +61,22 @@ enum LANScan {
     static func isPrivateMAC(_ mac: String) -> Bool {
         guard let first = UInt8(mac.prefix(2), radix: 16) else { return false }
         return first & 0x02 != 0
+    }
+
+    private static let vendors: [String: String] = {
+        guard let url = Bundle.main.url(forResource: "oui", withExtension: "tsv"),
+              let text = try? String(contentsOf: url, encoding: .utf8) else { return [:] }
+        return Dictionary(text.split(separator: "\n").compactMap { line in
+            let parts = line.split(separator: "\t", maxSplits: 1)
+            return parts.count == 2 ? (String(parts[0]), String(parts[1])) : nil
+        }, uniquingKeysWith: { first, _ in first })
+    }()
+
+    /// Manufacturer from the IEEE prefix; nil for randomized MACs and unknown prefixes. Accepts arp's short octets ("0:e:58:1:2:3").
+    static func vendor(forMAC mac: String) -> String? {
+        let octets = mac.split(separator: ":").map { String(repeating: "0", count: max(0, 2 - $0.count)) + $0.uppercased() }
+        guard octets.count == 6, !isPrivateMAC(octets.joined(separator: ":")) else { return nil }
+        return vendors[octets.prefix(3).joined()]
     }
 
     static func ipv4Address(of interface: String) -> (address: UInt32, prefix: Int)? {

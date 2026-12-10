@@ -20,10 +20,6 @@ struct AirwavesApp: App {
             MenuBarPanel(health: health)
         } label: {
             Image(systemName: health.menuBarSymbol)
-                // Only prompt on first launch; requestPermission() opens System Settings when denied.
-                .task {
-                    if locationManager.authorizationStatus == .notDetermined { locationManager.requestPermission() }
-                }
                 .task(id: scanner.isPaused) {
                     guard !scanner.isPaused else { return }
                     while !Task.isCancelled {

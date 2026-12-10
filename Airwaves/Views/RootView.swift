@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 enum SidebarItem: String, CaseIterable, Identifiable {
@@ -41,6 +42,7 @@ struct RootView: View {
     @State private var lanScan = LANScanModel()
     @State private var internetCheck = InternetCheckModel()
     @State private var speedTest = SpeedTestModel()
+    @State private var welcomeDismissed = false
 
     var body: some View {
         NavigationSplitView {
@@ -83,6 +85,34 @@ struct RootView: View {
         }
         .hidingToolbarTitle()
         .tint(Theme.accent)
+        .sheet(isPresented: .constant(locationManager.authorizationStatus == .notDetermined && !welcomeDismissed)) {
+            WelcomeSheet {
+                welcomeDismissed = true
+                locationManager.requestPermission()
+            }
+        }
+    }
+}
+
+private struct WelcomeSheet: View {
+    let requestLocation: () -> Void
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 64, height: 64)
+            Text("Welcome to Airwaves").font(.title2.bold())
+            Text("macOS only shows Wi-Fi network names to apps with Location access. Airwaves uses it for that alone and never stores or shares your location.")
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Continue", action: requestLocation)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .keyboardShortcut(.defaultAction)
+                .padding(.top, 6)
+        }
+        .padding(32)
+        .frame(width: 380)
+        .interactiveDismissDisabled()
     }
 }
 
