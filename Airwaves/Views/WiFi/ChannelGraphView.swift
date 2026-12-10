@@ -76,7 +76,7 @@ struct ChannelGraphView: View {
 
     private var claimSentence: String? {
         if health.connected == nil { return health.sentence }
-        guard mine != nil else { return "Switch to \(health.connected?.network.band.rawValue ?? "") to see how your channel compares." }
+        guard mine != nil else { return nil }
         return health.overlapSentence
     }
 
