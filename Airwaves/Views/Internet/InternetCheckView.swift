@@ -11,7 +11,7 @@ struct InternetCheckView: View {
             }
             header
             Text("Contacts your router, Cloudflare (1.1.1.1), Google (8.8.8.8) and Apple (apple.com). Nothing is stored or shared.")
-                .font(.system(size: 12))
+                .font(.system(size: 14))
                 .foregroundStyle(Theme.secondaryInk)
                 .padding(20)
             Spacer(minLength: 0)
@@ -47,7 +47,7 @@ struct InternetCheckView: View {
             } else if let checkedAt = model.checkedAt, !model.isRunning {
                 HStack(spacing: 12) {
                     Button("Run Again") { Task { await model.run() } }.buttonStyle(SkyButtonStyle())
-                    Text("Checked \(Text(checkedAt, style: .relative)) ago").font(.system(size: 12))
+                    Text("Checked \(Text(checkedAt, style: .relative)) ago").font(.system(size: 14))
                 }
             }
         } panel: {
@@ -64,9 +64,9 @@ struct InternetCheckView: View {
             Image(systemName: symbol(result?.status)).foregroundStyle(color(result?.status)).frame(width: 18)
                 .symbolEffect(.bounce, options: .nonRepeating, value: reduceMotion ? nil : result?.status)
                 .accessibilityLabel(label(result?.status))
-            Text(id.title).font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.ink)
+            Text(id.title).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.ink)
             Spacer(minLength: 8)
-            if let result { Text(result.detail).font(.system(size: 12)).foregroundStyle(Theme.secondaryInk).lineLimit(1) }
+            if let result { Text(result.detail).font(.system(size: 14)).foregroundStyle(Theme.secondaryInk).lineLimit(1) }
         }
         .accessibilityElement(children: .combine)
     }

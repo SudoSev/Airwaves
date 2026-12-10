@@ -102,15 +102,15 @@ struct SpeedTestView: View {
                 .clipped()
                 VStack(spacing: 0) {
                     rollingNumber(download, size: 34)
-                    Text("Mbps").font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
-                    Text("Download").font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
+                    Text("Mbps").font(.system(size: 13)).foregroundStyle(Theme.secondaryInk)
+                    Text("Download").font(.system(size: 13)).foregroundStyle(Theme.secondaryInk)
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Download \(SpeedTest.formatNumber(download, decimals: 1)) Mbps")
             }
             HStack(spacing: 28) {
-                labeled("Upload", rollingNumber(upload, size: 15), unit: "Mbps")
-                labeled("Responsiveness", responsiveness.map { rollingNumber($0, size: 15, decimals: 0) }, unit: "RPM")
+                labeled("Upload", rollingNumber(upload, size: 17), unit: "Mbps")
+                labeled("Responsiveness", responsiveness.map { rollingNumber($0, size: 17, decimals: 0) }, unit: "RPM")
             }
         }
         .foregroundStyle(Theme.ink)
@@ -128,12 +128,12 @@ struct SpeedTestView: View {
 
     private func labeled(_ title: String, _ value: (some View)?, unit: String) -> some View {
         HStack(spacing: 6) {
-            Text(title).font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
+            Text(title).font(.system(size: 14)).foregroundStyle(Theme.secondaryInk)
             if let value {
                 value
-                Text(unit).font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
+                Text(unit).font(.system(size: 14)).foregroundStyle(Theme.secondaryInk)
             } else {
-                Text("measuring").font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
+                Text("measuring").font(.system(size: 14)).foregroundStyle(Theme.secondaryInk)
             }
         }
         .accessibilityElement(children: .combine)
@@ -143,7 +143,7 @@ struct SpeedTestView: View {
         VStack(alignment: .leading, spacing: 10) {
             // Actions sit above the panel, never inside the results.
             HStack {
-                Text("History").font(.headline)
+                Text("History").font(.system(size: 15, weight: .semibold))
                 Spacer()
                 Button("Clear History", action: model.clearHistory)
             }
@@ -156,7 +156,7 @@ struct SpeedTestView: View {
                     Text("Down \(SpeedTest.formatMbps(result.output.dlThroughput))  Up \(SpeedTest.formatMbps(result.output.ulThroughput)) Mbps  \(SpeedTest.formatNumber(result.output.responsiveness)) RPM  \(SpeedTest.formatNumber(result.output.baseRtt, decimals: 1)) ms")
                         .monospacedDigit()
                 }
-                .font(.callout)
+                .font(.system(size: 15))
                 .accessibilityElement(children: .combine)
                 }
             }
@@ -178,7 +178,10 @@ struct SpeedTestView: View {
         }
         .chartForegroundStyleScale(["Download": Theme.accent, "Upload": Theme.secondaryInk])
         .chartLegend(position: .top, alignment: .trailing)
-        .chartYAxisLabel("Mbps")
+        .chartXAxis { AxisMarks { AxisGridLine(); AxisValueLabel().font(.system(size: 12)) } }
+        .chartYAxis { AxisMarks { AxisGridLine(); AxisValueLabel().font(.system(size: 12)) } }
+        .chartYAxisLabel { Text("Mbps").font(.system(size: 12)) }
+        .font(.system(size: 13))
         .frame(height: 110)
         .padding(.bottom, 8)
     }
