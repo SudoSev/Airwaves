@@ -36,7 +36,7 @@ struct WiFiHealthTests {
 
     @Test func overlapCounting() {
         let clear = WiFiHealth(tracked: [mine(), tracked(mock(bssid: "BB:00", ssid: "Far", channel: 149, width: 80))])
-        #expect(clear.overlapHeadline == "Your channel is clear." && clear.overlapSentence == nil)
+        #expect(clear.overlapHeadline == "Your channel is clear." && clear.overlapSentence?.hasPrefix("You're on channel ") == true)
 
         let weak = tracked(mock(bssid: "BB:01", ssid: "Copper Lane 5G", rssi: -74, channel: 36))
         let one = WiFiHealth(tracked: [mine(), weak])

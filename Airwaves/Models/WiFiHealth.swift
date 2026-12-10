@@ -68,9 +68,11 @@ struct WiFiHealth: Sendable {
 
     var overlapIsWeak: Bool { (strongestOverlap?.rssi ?? .min) <= Self.weakNeighborRSSI }
 
-    /// Nil when the channel is clear.
+    /// Nil only when not connected.
     var overlapSentence: String? {
-        guard let other = strongestOverlap else { return nil }
+        guard let other = strongestOverlap else {
+            return connected.map { "You're on channel \($0.network.channelNumber) and no nearby network overlaps it." }
+        }
         return overlapIsWeak
             ? "\(other.ssid) is on channel \(other.channelNumber) too, but at \(other.rssi) dBm it is too weak to slow you down."
             : "\(other.ssid) is on channel \(other.channelNumber) too and strong enough to compete for airtime."
