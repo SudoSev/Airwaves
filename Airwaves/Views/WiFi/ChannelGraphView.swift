@@ -3,29 +3,16 @@ import SwiftUI
 
 struct ChannelGraphView: View {
     let networks: [ScannedNetwork]
-    let selectedBand: Band?
+    let selectedBand: Band
     var inactiveIDs: Set<ScannedNetwork.ID> = []
 
     @State private var hoveredID: ScannedNetwork.ID?
 
     var body: some View {
         ScrollView {
-            Group {
-                if let selectedBand {
-                    HStack(alignment: .top, spacing: 16) {
-                        BandCard(band: selectedBand, networks: networks, inactiveIDs: inactiveIDs, large: true, hoveredID: $hoveredID)
-                        SideList(groups: [(selectedBand, networks)], showsBandHeaders: false, hoveredID: $hoveredID)
-                    }
-                } else {
-                    HStack(alignment: .top, spacing: 16) {
-                        VStack(spacing: 12) {
-                            ForEach(Band.allCases) { band in
-                                BandCard(band: band, networks: networks.filter { $0.band == band }, inactiveIDs: inactiveIDs, large: false, hoveredID: $hoveredID)
-                            }
-                        }
-                        SideList(groups: Band.allCases.map { band in (band, networks.filter { $0.band == band }) }, showsBandHeaders: true, hoveredID: $hoveredID)
-                    }
-                }
+            HStack(alignment: .top, spacing: 16) {
+                BandCard(band: selectedBand, networks: networks, inactiveIDs: inactiveIDs, hoveredID: $hoveredID)
+                SideList(networks: networks, hoveredID: $hoveredID)
             }
             .padding(16)
         }
@@ -65,14 +52,13 @@ private struct BandCard: View {
     let band: Band
     let networks: [ScannedNetwork]
     let inactiveIDs: Set<ScannedNetwork.ID>
-    let large: Bool
     @Binding var hoveredID: ScannedNetwork.ID?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text(large ? "\(band.rawValue) spectrum" : band.rawValue)
-                    .font(.system(size: large ? 17 : 16, weight: .bold))
+                Text("\(band.rawValue) spectrum")
+                    .font(.system(size: 17, weight: .bold))
                 Text(countLabel(networks.count))
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -80,10 +66,10 @@ private struct BandCard: View {
             if networks.isEmpty {
                 ContentUnavailableView("No networks", systemImage: "wifi.slash")
                     .frame(maxWidth: .infinity)
-                    .frame(height: large ? 380 : 120)
+                    .frame(height: 380)
             } else {
                 SpectrumChart(band: band, networks: networks, inactiveIDs: inactiveIDs, hoveredID: $hoveredID)
-                    .frame(height: large ? 380 : 190)
+                    .frame(height: 380)
             }
         }
         .padding(16)
@@ -217,45 +203,34 @@ private struct SpectrumChart: View {
 }
 
 struct SideList: View {
-    let groups: [(band: Band, networks: [ScannedNetwork])]
-    let showsBandHeaders: Bool
+    let networks: [ScannedNetwork]
     @Binding var hoveredID: ScannedNetwork.ID?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if !showsBandHeaders {
-                Text("Strongest first")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.secondary)
-            }
-            ForEach(groups.filter { !$0.networks.isEmpty }, id: \.band) { group in
-                if showsBandHeaders {
-                    Text(group.band.rawValue)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Theme.bandColor(for: group.band))
-                        .padding(.top, 4)
+            Text("Strongest first")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.secondary)
+            ForEach(networks.sorted { $0.rssi > $1.rssi }) { network in
+                HStack(spacing: 8) {
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(Theme.networkColor(for: network))
+                        .frame(width: 10, height: 10)
+                    Text(network.ssid)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text("\(network.rssi)")
+                        .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.signalColor(for: network.rssi))
                 }
-                ForEach(group.networks.sorted { $0.rssi > $1.rssi }) { network in
-                    HStack(spacing: 8) {
-                        RoundedRectangle(cornerRadius: 3)
-                            .fill(Theme.networkColor(for: network))
-                            .frame(width: 10, height: 10)
-                        Text(network.ssid)
-                            .lineLimit(1)
-                        Spacer(minLength: 4)
-                        Text("\(network.rssi)")
-                            .font(.system(size: 13, weight: .semibold, design: .monospaced))
-                            .monospacedDigit()
-                            .foregroundStyle(Theme.signalColor(for: network.rssi))
-                    }
-                    .padding(.horizontal, 4)
-                    .background(
-                        Theme.networkColor(for: network).opacity(hoveredID == network.id ? 0.12 : 0),
-                        in: RoundedRectangle(cornerRadius: 6)
-                    )
-                    .contentShape(Rectangle())
-                    .onHover { hoveredID = $0 ? network.id : nil }
-                }
+                .padding(.horizontal, 4)
+                .background(
+                    Theme.networkColor(for: network).opacity(hoveredID == network.id ? 0.12 : 0),
+                    in: RoundedRectangle(cornerRadius: 6)
+                )
+                .contentShape(Rectangle())
+                .onHover { hoveredID = $0 ? network.id : nil }
             }
         }
         .padding(16)

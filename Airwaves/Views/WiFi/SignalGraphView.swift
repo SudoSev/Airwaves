@@ -3,28 +3,27 @@ import SwiftUI
 
 struct SignalGraphView: View {
     let networks: [TrackedNetwork]
-    let selectedBand: Band?
+    let selectedBand: Band
     let now: Date
 
     @State private var hoveredID: ScannedNetwork.ID?
 
+    private var bandNetworks: [TrackedNetwork] { networks.filter { $0.network.band == selectedBand } }
+
     private let window: TimeInterval = 15 * 60
 
     var body: some View {
-        let groups = (selectedBand.map { [$0] } ?? Band.allCases).map { band in
-            (band, networks.filter { $0.network.band == band }.map(\.network))
-        }
         ScrollView {
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .firstTextBaseline) {
                         Text("Signal, last 15 minutes")
                             .font(.system(size: 17, weight: .bold))
-                        Text(countLabel(networks.count))
+                        Text(countLabel(bandNetworks.count))
                             .foregroundStyle(.secondary)
                         Spacer()
                     }
-                    if networks.isEmpty {
+                    if bandNetworks.isEmpty {
                         ContentUnavailableView("No networks", systemImage: "wifi.slash")
                             .frame(maxWidth: .infinity)
                             .frame(height: 380)
@@ -35,7 +34,7 @@ struct SignalGraphView: View {
                 .padding(16)
                 .frame(maxWidth: .infinity)
                 .card()
-                SideList(groups: groups, showsBandHeaders: selectedBand == nil, hoveredID: $hoveredID)
+                SideList(networks: bandNetworks.map(\.network), hoveredID: $hoveredID)
             }
             .padding(16)
         }
@@ -43,7 +42,7 @@ struct SignalGraphView: View {
 
     private var chart: some View {
         let start = now.addingTimeInterval(-window)
-        let ordered = networks.filter { $0.id != hoveredID } + networks.filter { $0.id == hoveredID }
+        let ordered = bandNetworks.filter { $0.id != hoveredID } + bandNetworks.filter { $0.id == hoveredID }
         return Chart {
             ForEach(ordered) { tracked in
                 let color = Theme.networkColor(for: tracked.network)
@@ -105,7 +104,7 @@ struct SignalGraphView: View {
         guard let date = proxy.value(atX: location.x - origin.x, as: Date.self),
               let dBm = proxy.value(atY: location.y - origin.y, as: Double.self)
         else { return nil }
-        return networks
+        return bandNetworks
             .compactMap { tracked -> (id: String, distance: Double)? in
                 guard let sample = tracked.samples.min(by: {
                     abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date))

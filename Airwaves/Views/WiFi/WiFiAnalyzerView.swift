@@ -20,8 +20,11 @@ struct WiFiAnalyzerView: View {
     @State private var sortOrder = [KeyPathComparator(\TrackedNetwork.network.rssi, order: .reverse)]
     @AppStorage(WiFiSettings.scanIntervalKey) private var scanInterval = WiFiSettings.defaultScanInterval
 
+    /// Graphs show one band at a time, so "All" falls back to 2.4 GHz outside the list.
+    var graphBand: Band { selectedBand ?? .ghz2_4 }
+
     var filteredNetworks: [TrackedNetwork] {
-        TrackedNetwork.filter(scanner.trackedNetworks, band: selectedBand, search: search)
+        TrackedNetwork.filter(scanner.trackedNetworks, band: viewMode == .list ? selectedBand : graphBand, search: search)
             .sorted(using: sortOrder)
     }
 
@@ -54,11 +57,11 @@ struct WiFiAnalyzerView: View {
             case .channels:
                 ChannelGraphView(
                     networks: graphNetworks.map(\.network),
-                    selectedBand: selectedBand,
+                    selectedBand: graphBand,
                     inactiveIDs: Set(graphNetworks.filter { !$0.isActive }.map(\.id))
                 )
             case .signal:
-                SignalGraphView(networks: graphNetworks, selectedBand: selectedBand, now: scanner.lastScanDate ?? .now)
+                SignalGraphView(networks: graphNetworks, selectedBand: graphBand, now: scanner.lastScanDate ?? .now)
             }
 
             statusBar
@@ -66,24 +69,14 @@ struct WiFiAnalyzerView: View {
         .background(Theme.windowBackground)
         .searchable(text: $search, prompt: "SSID, BSSID, security, mode")
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                // Single-select Band Pills; nil = All
-                Picker("Band", selection: $selectedBand) {
-                    Text("All").tag(Band?.none)
-                    ForEach(Band.allCases) { band in
-                        Text(band.rawValue).tag(Optional(band))
-                    }
-                }
-                .pickerStyle(.segmented)
-            }
+            ToolbarItemGroup(placement: .navigation) {
+                SegmentedControl(title: "View", options: ViewMode.allCases, label: \.rawValue, selection: $viewMode)
 
-            ToolbarItem(placement: .primaryAction) {
-                Picker("View", selection: $viewMode) {
-                    ForEach(ViewMode.allCases) { mode in
-                        Text(mode.rawValue).tag(mode)
-                    }
+                if viewMode == .list {
+                    SegmentedControl(title: "Band", options: [Band?.none] + Band.allCases.map(Optional.some), label: { $0?.rawValue ?? "All" }, selection: $selectedBand)
+                } else {
+                    SegmentedControl(title: "Band", options: Band.allCases, label: \.rawValue, selection: Binding(get: { graphBand }, set: { selectedBand = $0 }))
                 }
-                .pickerStyle(.segmented)
             }
 
             ToolbarItemGroup(placement: .primaryAction) {
