@@ -139,22 +139,20 @@ struct NetworkTableView: View {
         .customizationID("mode")
 
         TableColumn("Signal", value: \.network.rssi) { row in
-            let color = Theme.signalColor(for: row.network.rssi)
-            HStack(spacing: 8) {
-                SignalMeter(rssi: row.network.rssi, color: color)
-                Text("\(row.network.rssi)")
-                    .font(.system(size: 15, weight: .semibold, design: .monospaced))
-                    .monospacedDigit()
-                    .foregroundStyle(color)
-                    .frame(width: 36, alignment: .trailing)
-            }
-            .cell(row)
+            SignalMeter(rssi: row.network.rssi, color: Theme.signalColor(for: row.network.rssi))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Signal \(row.network.rssi) dBm") // the bar is now the only signal readout
+                .cell(row)
         }
-        .width(min: 150, ideal: 170)
+        .width(min: 100, ideal: 120)
         .customizationID("signal")
 
         TableColumn("Avg", value: \.avgRSSI) { row in
-            dBm(row.avgRSSI, row)
+            Text("\(row.avgRSSI) dBm")
+                .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                .monospacedDigit()
+                .foregroundStyle(Theme.signalColor(for: row.avgRSSI))
+                .cell(row)
         }
         .width(85)
         .customizationID("avg")
