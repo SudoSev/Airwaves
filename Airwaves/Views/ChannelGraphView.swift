@@ -5,22 +5,24 @@ struct ChannelGraphView: View {
     let networks: [ScannedNetwork]
     let selectedBand: Band?
 
+    @State private var hoveredID: ScannedNetwork.ID?
+
     var body: some View {
         ScrollView {
             Group {
                 if let selectedBand {
                     HStack(alignment: .top, spacing: 16) {
-                        BandCard(band: selectedBand, networks: networks, large: true)
-                        SideList(groups: [(selectedBand, networks)], showsBandHeaders: false)
+                        BandCard(band: selectedBand, networks: networks, large: true, hoveredID: $hoveredID)
+                        SideList(groups: [(selectedBand, networks)], showsBandHeaders: false, hoveredID: $hoveredID)
                     }
                 } else {
                     HStack(alignment: .top, spacing: 16) {
                         VStack(spacing: 12) {
                             ForEach(Band.allCases) { band in
-                                BandCard(band: band, networks: networks.filter { $0.band == band }, large: false)
+                                BandCard(band: band, networks: networks.filter { $0.band == band }, large: false, hoveredID: $hoveredID)
                             }
                         }
-                        SideList(groups: Band.allCases.map { band in (band, networks.filter { $0.band == band }) }, showsBandHeaders: true)
+                        SideList(groups: Band.allCases.map { band in (band, networks.filter { $0.band == band }) }, showsBandHeaders: true, hoveredID: $hoveredID)
                     }
                 }
             }
@@ -62,6 +64,7 @@ private struct BandCard: View {
     let band: Band
     let networks: [ScannedNetwork]
     let large: Bool
+    @Binding var hoveredID: ScannedNetwork.ID?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -77,7 +80,7 @@ private struct BandCard: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: large ? 380 : 120)
             } else {
-                SpectrumChart(band: band, networks: networks)
+                SpectrumChart(band: band, networks: networks, hoveredID: $hoveredID)
                     .frame(height: large ? 380 : 190)
             }
         }
@@ -96,13 +99,19 @@ private struct SpectrumVertex: Identifiable {
 private struct SpectrumChart: View {
     let band: Band
     let networks: [ScannedNetwork]
+    @Binding var hoveredID: ScannedNetwork.ID?
 
     private let noiseFloor: Double = -100
 
     var body: some View {
+        let topIDs = Set(networks.sorted { $0.rssi > $1.rssi }.prefix(5).map(\.id))
+        // Hovered network last so it draws on top.
+        let ordered = networks.filter { $0.id != hoveredID } + networks.filter { $0.id == hoveredID }
         Chart {
-            ForEach(networks) { network in
+            ForEach(ordered) { network in
                 let color = Theme.networkColor(for: network)
+                let isHovered = network.id == hoveredID
+                let dimmed = hoveredID != nil && !isHovered
                 ForEach(trapezoidPoints(for: network)) { pt in
                     AreaMark(
                         x: .value("Channel", pt.channel),
@@ -110,7 +119,7 @@ private struct SpectrumChart: View {
                         yEnd: .value("RSSI", pt.rssi),
                         series: .value("AP", network.id)
                     )
-                    .foregroundStyle(color.opacity(0.16))
+                    .foregroundStyle(color.opacity(isHovered ? 0.30 : dimmed ? 0.04 : 0.16))
                     .interpolationMethod(.monotone)
 
                     LineMark(
@@ -118,24 +127,39 @@ private struct SpectrumChart: View {
                         y: .value("RSSI", pt.rssi),
                         series: .value("AP", network.id)
                     )
-                    .foregroundStyle(color)
-                    .lineStyle(StrokeStyle(lineWidth: 2))
+                    .foregroundStyle(dimmed ? color.opacity(0.3) : color)
+                    .lineStyle(StrokeStyle(lineWidth: isHovered ? 3 : 2))
                     .interpolationMethod(.monotone)
                 }
 
-                // Peak SSID annotation above the center channel
-                PointMark(
-                    x: .value("Channel", Double(network.centerChannel)),
-                    y: .value("RSSI", Double(network.rssi))
-                )
-                .opacity(0)
-                .annotation(position: .top, spacing: 2) {
-                    Text(network.ssid)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                        .fixedSize()
+                // Peak SSID annotation above the center channel: top 5 by default, only the hovered one on hover
+                if hoveredID == nil ? topIDs.contains(network.id) : isHovered {
+                    PointMark(
+                        x: .value("Channel", Double(network.centerChannel)),
+                        y: .value("RSSI", Double(network.rssi))
+                    )
+                    .opacity(0)
+                    .annotation(position: .top, spacing: 2) {
+                        Text(network.ssid)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
                 }
+            }
+        }
+        .chartOverlay { proxy in
+            GeometryReader { geo in
+                Rectangle().fill(.clear).contentShape(Rectangle())
+                    .onContinuousHover { phase in
+                        switch phase {
+                        case .active(let location):
+                            hoveredID = network(at: location, proxy: proxy, geo: geo)
+                        case .ended:
+                            hoveredID = nil
+                        }
+                    }
             }
         }
         .chartLegend(.hidden)
@@ -160,6 +184,19 @@ private struct SpectrumChart: View {
         }
     }
 
+    /// The curve whose top is closest above the cursor, among those spanning the cursor's channel.
+    private func network(at location: CGPoint, proxy: ChartProxy, geo: GeometryProxy) -> ScannedNetwork.ID? {
+        guard let plotFrame = proxy.plotFrame else { return nil }
+        let origin = geo[plotFrame].origin
+        guard let channel = proxy.value(atX: location.x - origin.x, as: Double.self),
+              let dBm = proxy.value(atY: location.y - origin.y, as: Double.self)
+        else { return nil }
+        return networks
+            .filter { $0.spectrumSpan.contains(channel) && Double($0.rssi) >= dBm }
+            .min { abs(Double($0.rssi) - dBm) < abs(Double($1.rssi) - dBm) }?
+            .id
+    }
+
     /// 4-point trapezoid over the network's true spectral extent (see `ScannedNetwork.spectrumSpan`).
     private func trapezoidPoints(for network: ScannedNetwork) -> [SpectrumVertex] {
         let span = network.spectrumSpan
@@ -179,6 +216,7 @@ private struct SpectrumChart: View {
 private struct SideList: View {
     let groups: [(band: Band, networks: [ScannedNetwork])]
     let showsBandHeaders: Bool
+    @Binding var hoveredID: ScannedNetwork.ID?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -207,6 +245,13 @@ private struct SideList: View {
                             .monospacedDigit()
                             .foregroundStyle(Theme.signalColor(for: network.rssi))
                     }
+                    .padding(.horizontal, 4)
+                    .background(
+                        Theme.networkColor(for: network).opacity(hoveredID == network.id ? 0.12 : 0),
+                        in: RoundedRectangle(cornerRadius: 6)
+                    )
+                    .contentShape(Rectangle())
+                    .onHover { hoveredID = $0 ? network.id : nil }
                 }
             }
         }
