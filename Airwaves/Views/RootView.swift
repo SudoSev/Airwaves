@@ -79,6 +79,7 @@ struct RootView: View {
                 }
             }
             .navigationSplitViewColumnWidth(min: 900, ideal: 1070)
+            .frame(minHeight: 640)
         }
         .hidingToolbarTitle()
         .tint(Theme.accent)
