@@ -26,13 +26,12 @@ enum SidebarItem: String, CaseIterable, Identifiable {
 struct RootView: View {
     @AppStorage("sidebarSelection") private var selection = SidebarItem.wifi
     @AppStorage("appearance") private var appearance = Appearance.system
-    // Owned here so scanning continues while another tool is shown.
-    @State private var scanner = WiFiScannerService()
-    @State private var locationManager = LocationPermissionManager()
+    let scanner: WiFiScannerService
+    let locationManager: LocationPermissionManager
+    // Owned here so work continues while another tool is shown.
     @State private var lanScan = LANScanModel()
     @State private var internetCheck = InternetCheckModel()
     @State private var speedTest = SpeedTestModel()
-    @AppStorage(WiFiSettings.scanIntervalKey) private var scanInterval = WiFiSettings.defaultScanInterval
 
     var body: some View {
         NavigationSplitView {
@@ -62,20 +61,5 @@ struct RootView: View {
             }
         }
         .tint(Theme.accent)
-        // Only prompt on first launch; requestPermission() opens System Settings when denied.
-        .task {
-            if locationManager.authorizationStatus == .notDetermined { locationManager.requestPermission() }
-        }
-        .task(id: scanner.isPaused) {
-            guard !scanner.isPaused else { return }
-            while !Task.isCancelled {
-                await scanner.scan()
-                try? await Task.sleep(for: .seconds(scanInterval))
-            }
-        }
-        // SSIDs only appear once access is granted, so rescan right away.
-        .onChange(of: locationManager.authorizationStatus) {
-            Task { await scanner.scan() }
-        }
     }
 }

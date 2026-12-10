@@ -36,32 +36,19 @@ struct SkyHeaderView: View {
     let requestLocation: () -> Void
 
     var body: some View {
-        SplitRow {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(isLocationAuthorized ? health.headline : "Allow Location to check your Wi-Fi.")
-                    .font(.system(size: 34, weight: .semibold))
-                Text(isLocationAuthorized
-                     ? health.sentence
-                     : "macOS hides network names until Airwaves can use Location.")
-                    .font(.system(size: 14))
-                    .opacity(0.92)
-                if !isLocationAuthorized {
-                    Button("Allow Location", action: requestLocation)
-                        .buttonStyle(.plain)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 5)
-                        .overlay(RoundedRectangle(cornerRadius: 7).stroke(.white, lineWidth: 1))
-                }
+        SkyHeader(
+            tier: isLocationAuthorized ? health.tier : nil,
+            headline: isLocationAuthorized ? health.headline : "Allow Location to check your Wi-Fi.",
+            sentence: isLocationAuthorized
+                ? health.sentence
+                : "macOS hides network names until Airwaves can use Location."
+        ) {
+            if !isLocationAuthorized {
+                Button("Allow Location", action: requestLocation).buttonStyle(SkyButtonStyle())
             }
-            .foregroundStyle(.white)
-            .fixedSize(horizontal: false, vertical: true)
-        } right: {
+        } panel: {
             proofPanel
         }
-        .padding(.horizontal, 28)
-        .padding(.vertical, 24)
-        .frame(height: 236)
-        .background(LinearGradient(gradient: Theme.sky(for: isLocationAuthorized ? health.tier : nil), startPoint: .top, endPoint: .bottom))
     }
 
     private var proofPanel: some View {
@@ -84,8 +71,6 @@ struct SkyHeaderView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 16))
-        .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
     }
 }
 

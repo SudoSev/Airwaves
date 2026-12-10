@@ -28,7 +28,10 @@ struct LANScanView: View {
                 VStack(spacing: 0) {
                     header
                     deviceTable
-                    statusLine
+                        .scrollContentBackground(.hidden)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .panelBackground()
+                        .padding(20)
                 }
             }
         }
@@ -41,39 +44,55 @@ struct LANScanView: View {
 
     private var isScanning: Bool { model.phase == .scanning }
 
+    private var isDone: Bool { !isScanning && model.lastScan != nil }
+
     private var header: some View {
-        VStack(spacing: 12) {
-            HStack(alignment: .top, spacing: 28) {
-                field("Interface", model.interface)
-                field("Subnet", model.subnet?.cidr)
-                field("Router", model.router)
-                field("This Mac", model.ownIP)
-                Spacer()
-                Button(isScanning ? "Stop" : "Scan") {
-                    if isScanning { model.stop() } else { model.scan() }
-                }
-                .buttonStyle(.borderedProminent)
-            }
+        let count = model.devices.count
+        return SkyHeader(
+            tier: isDone ? .good : nil,
+            headline: isScanning ? "Looking for devices..." : isDone ? "\(count) \(count == 1 ? "device" : "devices") on your network." : "See what's on your network.",
+            sentence: isDone ? "Including this Mac and your router." : "Scan to list the devices connected to your Wi-Fi."
+        ) {
             if isScanning {
                 let total = model.subnet?.hosts.count ?? 0
                 VStack(alignment: .leading, spacing: 4) {
-                    ProgressView(value: Double(model.probed), total: Double(max(total, 1)))
+                    ProgressView(value: Double(model.probed), total: Double(max(total, 1))).tint(.white)
                     Text("Probed \(model.probed) of \(total)")
                         .font(.system(size: 12, design: .monospaced))
                         .monospacedDigit()
-                        .foregroundStyle(.secondary)
                 }
             }
+            Button(isScanning ? "Stop" : "Scan") {
+                if isScanning { model.stop() } else { model.scan() }
+            }
+            .buttonStyle(SkyButtonStyle())
+        } panel: {
+            Grid(alignment: .leading, horizontalSpacing: 28, verticalSpacing: 16) {
+                GridRow {
+                    field("Router IP", model.router)
+                    field("This Mac IP", model.ownIP)
+                }
+                GridRow {
+                    field("Subnet", model.subnet?.cidr)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Last scan").font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
+                        if let date = model.lastScan {
+                            Text("\(date, style: .relative) ago").font(.system(size: 15))
+                        } else {
+                            Text("—").font(.system(size: 15))
+                        }
+                    }
+                }
+            }
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, 24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
-        .padding(16)
-        .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border))
-        .padding(16)
     }
 
     private func field(_ label: String, _ value: String?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.system(size: 12)).foregroundStyle(.secondary)
+            Text(label).font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
             Text(value ?? "—").font(.system(size: 15, design: .monospaced)).textSelection(.enabled)
         }
     }
@@ -124,21 +143,6 @@ struct LANScanView: View {
             Button("Copy MAC") { copy(picked.map(\.mac).filter { !$0.isEmpty }) }
                 .disabled(picked.allSatisfy { $0.mac.isEmpty })
         }
-    }
-
-    private var statusLine: some View {
-        HStack(spacing: 6) {
-            if let date = model.lastScan {
-                Text("\(model.devices.count) \(model.devices.count == 1 ? "device" : "devices")")
-                Text("·")
-                Text("Scanned \(date, style: .relative) ago")
-            }
-            Spacer()
-        }
-        .font(.system(size: 13))
-        .foregroundStyle(.secondary)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
     }
 
     private func copy(_ lines: [String]) {

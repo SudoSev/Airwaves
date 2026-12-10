@@ -41,56 +41,84 @@ struct SpeedTestView: View {
     let model: SpeedTestModel
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                card { content }
-                if !model.history.isEmpty { card { historySection } }
+        VStack(spacing: 0) {
+            header
+            ScrollView {
+                if !model.history.isEmpty {
+                    historySection
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(16)
+                        .panelBackground()
+                        .padding(20)
+                }
             }
-            .padding(20)
         }
         .background(Theme.windowBackground)
     }
 
-    @ViewBuilder private var content: some View {
+    private var header: some View {
+        let copy = headerCopy
+        return SkyHeader(tier: copy.tier, headline: copy.headline, sentence: copy.sentence) {
+            switch model.state {
+            case .idle: Button("Start Test", action: model.start).buttonStyle(SkyButtonStyle())
+            case .running(let since):
+                HStack(spacing: 12) {
+                    // Updates once per second; no animation.
+                    TimelineView(.periodic(from: since, by: 1)) { context in
+                        Text("\(Int(context.date.timeIntervalSince(since))) s").monospacedDigit()
+                    }
+                    Button("Stop", action: model.stop).buttonStyle(SkyButtonStyle())
+                }
+            case .result: Button("Run Again", action: model.start).buttonStyle(SkyButtonStyle())
+            case .failed: Button("Try Again", action: model.start).buttonStyle(SkyButtonStyle())
+            }
+        } panel: {
+            panel
+        }
+    }
+
+    private var headerCopy: (tier: SignalTier?, headline: String, sentence: String) {
         switch model.state {
         case .idle:
-            VStack(alignment: .leading, spacing: 12) {
-                Button("Start Test", action: model.start).buttonStyle(.borderedProminent)
-                Text("Measures download, upload and responsiveness using Apple's test servers. Uses some data on your plan.")
-                    .foregroundStyle(.secondary)
-            }
-        case .running(let since):
-            HStack {
-                // Updates once per second; no animation.
-                TimelineView(.periodic(from: since, by: 1)) { context in
-                    Text("Testing… \(Int(context.date.timeIntervalSince(since))) s")
-                        .monospacedDigit()
-                }
-                Spacer()
-                Button("Stop", action: model.stop)
-            }
+            (nil, "How fast is your internet?", "Measures download, upload and responsiveness using Apple's test servers. Uses some data on your plan.")
+        case .running:
+            (nil, "Testing your speed...", "This takes about half a minute.")
+        case .failed:
+            (nil, "The test could not complete.", "Check your internet connection and try again.")
         case .result(let result):
+            switch (result.output.dlThroughput ?? 0) / 1_000_000 {
+            case 100...: (.good, "Your internet is fast.", "Good for 4K streaming, video calls and big downloads.")
+            case 25...: (.fair, "Your internet is fine for most things.", "Good for HD video, video calls and browsing. Big downloads take a while.")
+            default: (.weak, "Your internet is slow.", "Browsing and email are fine. Video and big downloads may struggle.")
+            }
+        }
+    }
+
+    @ViewBuilder private var panel: some View {
+        if case .result(let result) = model.state {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
                     tile("Download", SpeedTest.formatMbps(result.output.dlThroughput), unit: "Mbps")
                     tile("Upload", SpeedTest.formatMbps(result.output.ulThroughput), unit: "Mbps")
                     tile("Responsiveness", SpeedTest.formatNumber(result.output.responsiveness), unit: "RPM")
                 }
-                HStack {
-                    Text("Idle latency \(SpeedTest.formatNumber(result.output.baseRtt, decimals: 1)) ms")
-                        .monospacedDigit()
-                    Spacer()
-                    (Text("Tested ") + Text(result.date, style: .relative) + Text(" ago" + (result.output.interfaceName.map { " over \($0)" } ?? "")))
-                        .foregroundStyle(.secondary)
-                }
-                Button("Run Again", action: model.start).buttonStyle(.borderedProminent)
+                (Text("Idle latency \(SpeedTest.formatNumber(result.output.baseRtt, decimals: 1)) ms · Tested ")
+                    + Text(result.date, style: .relative)
+                    + Text(" ago" + (result.output.interfaceName.map { " over \($0)" } ?? "")))
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.secondaryInk)
             }
-        case .failed:
-            VStack(alignment: .leading, spacing: 12) {
-                Label("The test could not complete. Check your internet connection.", systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(Theme.warning)
-                Button("Try Again", action: model.start).buttonStyle(.borderedProminent)
+            .padding(.horizontal, 20)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        } else {
+            VStack(spacing: 4) {
+                Text("No results yet").font(.system(size: 15, weight: .semibold))
+                Text("Your download, upload and responsiveness appear here.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.secondaryInk)
             }
+            .foregroundStyle(Theme.ink)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -115,23 +143,13 @@ struct SpeedTestView: View {
     }
 
     private func tile(_ title: String, _ value: String, unit: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).foregroundStyle(.secondary)
-            Text(value).font(.system(size: 34, weight: .semibold, design: .monospaced))
-            Text(unit).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
+            Text(value).font(.system(size: 34, weight: .semibold, design: .monospaced)).foregroundStyle(Theme.ink)
+            Text(unit).font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title) \(value) \(unit)")
-    }
-
-    private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        content()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border))
     }
 }

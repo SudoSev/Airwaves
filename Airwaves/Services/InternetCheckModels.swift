@@ -75,12 +75,4 @@ enum InternetVerdict: Sendable, Equatable {
         default: .bad
         }
     }
-
-    var symbol: String {
-        switch tone {
-        case .good: "checkmark.circle.fill"
-        case .caution: "exclamationmark.triangle.fill"
-        case .bad: "xmark.circle.fill"
-        }
-    }
 }
