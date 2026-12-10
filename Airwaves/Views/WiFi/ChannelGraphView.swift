@@ -212,7 +212,7 @@ private struct SpectrumChart: View {
                         yEnd: .value("RSSI", pt.rssi),
                         series: .value("AP", network.id)
                     )
-                    .foregroundStyle(Theme.networkColor(for: network).opacity(isHovered ? 0.4 : dimmed ? 0.05 : 0.16))
+                    .foregroundStyle(Theme.networkColor(for: network).opacity(isHovered ? 0.3 : 0)) // outlines only: stacked fills blend into mud
 
                     LineMark(
                         x: .value("Channel", pt.channel),
@@ -220,7 +220,7 @@ private struct SpectrumChart: View {
                         series: .value("AP", network.id)
                     )
                     .foregroundStyle(Theme.networkColor(for: network).opacity(dimmed ? 0.3 : 1))
-                    .lineStyle(StrokeStyle(lineWidth: isHovered ? 2 : 1, dash: inactiveIDs.contains(network.id) ? [4, 3] : []))
+                    .lineStyle(StrokeStyle(lineWidth: isHovered ? 2.5 : 1.5, dash: inactiveIDs.contains(network.id) ? [4, 3] : []))
                 }
 
                 // Peak SSID annotation above the center channel: top 5 by default, only the hovered one on hover
