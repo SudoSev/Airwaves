@@ -55,7 +55,7 @@ Builds are not notarized, so macOS Gatekeeper blocks them at first. Use one opti
 ## Known limitations
 
 - macOS hides access point hardware addresses (BSSIDs) from apps like this one. Access points with identical names and channels appear as separate rows labelled #2, #3.
-- Noise is only reported for the channel you are connected to. Other rows show —.
+- Some Macs report noise only for the connected channel. Missing values show —.
 - 40 MHz networks on 2.4 GHz are drawn assuming the common secondary-channel direction.
 - Device and access-point vendor names are not shown yet.
 - LAN Scan covers at most one /24 subnet.
