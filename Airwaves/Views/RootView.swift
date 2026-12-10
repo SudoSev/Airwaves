@@ -85,7 +85,7 @@ struct RootView: View {
         }
         .hidingToolbarTitle()
         .tint(Theme.accent)
-        .sheet(isPresented: .constant(locationManager.authorizationStatus == .notDetermined && !welcomeDismissed)) {
+        .sheet(isPresented: .constant(locationManager.isStatusKnown && locationManager.authorizationStatus == .notDetermined && !welcomeDismissed)) {
             WelcomeSheet {
                 welcomeDismissed = true
                 locationManager.requestPermission()

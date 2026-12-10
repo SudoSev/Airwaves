@@ -5,6 +5,8 @@ import Observation
 @Observable @MainActor
 final class LocationPermissionManager: NSObject, CLLocationManagerDelegate {
     private(set) var authorizationStatus: CLAuthorizationStatus = .notDetermined
+    /// False until the delegate's first callback: at launch the manager briefly reports .notDetermined even when access was granted.
+    private(set) var isStatusKnown = false
 
     @ObservationIgnored private let manager = CLLocationManager()
 
@@ -35,6 +37,7 @@ final class LocationPermissionManager: NSObject, CLLocationManagerDelegate {
         let status = manager.authorizationStatus
         Task { @MainActor in
             self.authorizationStatus = status
+            self.isStatusKnown = true
         }
     }
 }
