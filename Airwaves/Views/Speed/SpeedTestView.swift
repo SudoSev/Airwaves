@@ -4,6 +4,7 @@ import SwiftUI
 struct SpeedTestView: View {
     let model: SpeedTestModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var chartMetric = ChartMetric.download
 
     var body: some View {
         VStack(spacing: 0) {
@@ -139,60 +140,116 @@ struct SpeedTestView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Mean of the non-nil values; nil when there are none.
+    nonisolated static func average(_ values: [Double?]) -> Double? {
+        let present = values.compactMap { $0 }
+        return present.isEmpty ? nil : present.reduce(0, +) / Double(present.count)
+    }
+
     private var historySection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            // Actions sit above the panel, never inside the results.
+        VStack(alignment: .leading, spacing: 14) {
+            // Actions sit above the panels, never inside the results.
             HStack {
-                Text("History").font(.system(size: 15, weight: .semibold))
+                Text("History").font(.system(size: 20, weight: .semibold))
                 Spacer()
-                Button("Clear History", action: model.clearHistory)
+                Button("Clear History", action: model.clearHistory).buttonStyle(.bordered).controlSize(.large)
             }
-            VStack(alignment: .leading, spacing: 8) {
-                if model.history.count >= 2 { historyChart }
-                ForEach(model.history) { result in
-                HStack {
+            summaryCards
+            if model.history.count >= 2 { chartPanel }
+            resultsTable
+        }
+    }
+
+    private var summaryCards: some View {
+        let history = model.history
+        let count = history.count == 1 ? "1 test" : "\(history.count) tests"
+        let best = history.max { ($0.output.dlThroughput ?? 0) < ($1.output.dlThroughput ?? 0) }
+        let latency = Self.average(history.map(\.output.baseRtt))
+        return HStack(spacing: 12) {
+            summaryCard("Average download", SpeedTest.formatMbps(Self.average(history.map(\.output.dlThroughput))), "Mbps", count)
+            summaryCard("Average upload", SpeedTest.formatMbps(Self.average(history.map(\.output.ulThroughput))), "Mbps", count)
+            summaryCard("Best download", SpeedTest.formatMbps(best?.output.dlThroughput), "Mbps", best?.date.formatted(date: .abbreviated, time: .shortened) ?? "")
+            summaryCard("Average latency", SpeedTest.formatNumber(latency, decimals: 1), "ms", "Idle")
+        }
+    }
+
+    private func summaryCard(_ label: String, _ value: String, _ unit: String, _ footnote: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label).font(.system(size: 14)).foregroundStyle(Theme.secondaryInk)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(value).font(.system(size: 28, weight: .semibold)).fontDesign(.rounded).monospacedDigit().foregroundStyle(Theme.ink)
+                if value != "—" { Text(unit).font(.system(size: 15)).foregroundStyle(Theme.secondaryInk) }
+            }
+            Text(footnote).font(.system(size: 13)).foregroundStyle(Theme.secondaryInk)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .panelBackground()
+        .accessibilityElement(children: .combine)
+    }
+
+    private var chartPanel: some View {
+        VStack(spacing: 12) {
+            HStack {
+                Picker("Metric", selection: $chartMetric) {
+                    ForEach(ChartMetric.allCases, id: \.self) { Text($0.rawValue) }
+                }
+                .pickerStyle(.segmented).controlSize(.large)
+                .labelsHidden()
+                .fixedSize()
+                Spacer()
+                Text("Mbps").font(.system(size: 14)).foregroundStyle(Theme.secondaryInk)
+            }
+            Chart(model.history.reversed()) { result in // oldest to newest
+                if let bps = chartMetric == .download ? result.output.dlThroughput : result.output.ulThroughput {
+                    LineMark(x: .value("Date", result.date), y: .value("Mbps", bps / 1_000_000))
+                    PointMark(x: .value("Date", result.date), y: .value("Mbps", bps / 1_000_000))
+                }
+            }
+            .foregroundStyle(Theme.accent)
+            .chartXAxis { AxisMarks { AxisGridLine(); AxisValueLabel().font(.system(size: 13)) } }
+            .chartYAxis { AxisMarks { AxisGridLine(); AxisValueLabel().font(.system(size: 13)) } }
+            .frame(height: 200)
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 16)
+        .panelBackground()
+    }
+
+    private var resultsTable: some View {
+        Grid(horizontalSpacing: 16, verticalSpacing: 0) {
+            GridRow {
+                Text("Date").gridColumnAlignment(.leading)
+                ForEach(["Download", "Upload", "Responsiveness", "Idle latency"], id: \.self) {
+                    Text($0).gridColumnAlignment(.trailing)
+                }
+            }
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(Theme.secondaryInk)
+            .padding(.vertical, 12)
+            ForEach(model.history) { result in
+                Divider().gridCellColumns(5)
+                GridRow {
                     Text(result.date.formatted(date: .abbreviated, time: .shortened))
-                    Spacer()
-                    Text("Down \(SpeedTest.formatMbps(result.output.dlThroughput))  Up \(SpeedTest.formatMbps(result.output.ulThroughput)) Mbps  \(SpeedTest.formatNumber(result.output.responsiveness)) RPM  \(SpeedTest.formatNumber(result.output.baseRtt, decimals: 1)) ms")
-                        .monospacedDigit()
+                    Text("\(SpeedTest.formatMbps(result.output.dlThroughput)) Mbps").fontWeight(.semibold)
+                    Text("\(SpeedTest.formatMbps(result.output.ulThroughput)) Mbps")
+                    Text("\(SpeedTest.formatNumber(result.output.responsiveness)) RPM")
+                    Text("\(SpeedTest.formatNumber(result.output.baseRtt, decimals: 1)) ms")
                 }
                 .font(.system(size: 15))
+                .monospacedDigit()
+                .foregroundStyle(Theme.ink)
+                .padding(.vertical, 12)
                 .accessibilityElement(children: .combine)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .panelBackground()
-        }
-    }
-
-    private var historyChart: some View {
-        let results = model.history.reversed() as [SpeedTestResult] // oldest to newest
-        return Chart {
-            ForEach(results) { result in
-                series("Download", result.date, (result.output.dlThroughput ?? 0) / 1_000_000)
-            }
-            ForEach(results) { result in
-                series("Upload", result.date, (result.output.ulThroughput ?? 0) / 1_000_000)
             }
         }
-        .chartForegroundStyleScale(["Download": Theme.accent, "Upload": Theme.secondaryInk])
-        .chartLegend(position: .top, alignment: .trailing)
-        .chartXAxis { AxisMarks { AxisGridLine(); AxisValueLabel().font(.system(size: 12)) } }
-        .chartYAxis { AxisMarks { AxisGridLine(); AxisValueLabel().font(.system(size: 12)) } }
-        .chartYAxisLabel { Text("Mbps").font(.system(size: 12)) }
-        .font(.system(size: 13))
-        .frame(height: 110)
-        .padding(.bottom, 8)
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .panelBackground()
     }
+}
 
-    @ChartContentBuilder
-    private func series(_ name: String, _ date: Date, _ mbps: Double) -> some ChartContent {
-        LineMark(x: .value("Date", date), y: .value("Mbps", mbps), series: .value("Series", name))
-            .foregroundStyle(by: .value("Series", name))
-            .opacity(name == "Upload" ? 0.6 : 1)
-        PointMark(x: .value("Date", date), y: .value("Mbps", mbps))
-            .foregroundStyle(by: .value("Series", name))
-            .opacity(name == "Upload" ? 0.6 : 1)
-    }
+private enum ChartMetric: String, CaseIterable {
+    case download = "Download"
+    case upload = "Upload"
 }

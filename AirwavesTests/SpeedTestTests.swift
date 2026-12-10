@@ -19,6 +19,11 @@ struct SpeedTestTests {
         #expect(output.interfaceName == "en0")
     }
 
+    @Test func averageIgnoresNilValues() {
+        #expect(SpeedTestView.average([10, nil, 20]) == 15)
+        #expect(SpeedTestView.average([nil, nil]) == nil)
+    }
+
     @Test func decodesWithMissingKeys() throws {
         let output = try #require(SpeedTest.parse(#"{"dl_throughput": 1000000}"#))
         #expect(output.dlThroughput == 1_000_000)
