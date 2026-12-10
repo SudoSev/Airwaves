@@ -1,7 +1,7 @@
 import CoreWLAN
 import Foundation
 
-enum Band: String, CaseIterable, Identifiable, Sendable {
+enum Band: String, CaseIterable, Identifiable, Codable, Sendable {
     case ghz2_4 = "2.4 GHz"
     case ghz5 = "5 GHz"
     case ghz6 = "6 GHz"
@@ -9,7 +9,7 @@ enum Band: String, CaseIterable, Identifiable, Sendable {
     var id: String { rawValue }
 }
 
-struct ScannedNetwork: Identifiable, Hashable, Sendable {
+struct ScannedNetwork: Identifiable, Hashable, Codable, Sendable {
     var id: String
     /// Often nil: CoreWLAN only reports it with extra entitlements.
     let bssid: String?

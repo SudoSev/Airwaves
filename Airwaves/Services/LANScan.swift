@@ -1,6 +1,6 @@
 import Foundation
 
-struct LANDevice: Identifiable, Sendable, Equatable {
+struct LANDevice: Identifiable, Codable, Sendable, Equatable {
     let ip: String
     let hostname: String // empty when reverse lookup found nothing
     let mac: String // empty when the device only answered ping

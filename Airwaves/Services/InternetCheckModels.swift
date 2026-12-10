@@ -1,6 +1,6 @@
 import Foundation
 
-enum StepID: CaseIterable, Sendable {
+enum StepID: CaseIterable, Codable, Sendable {
     case connection, router, internet, dns, web
 
     var title: String {
@@ -14,9 +14,9 @@ enum StepID: CaseIterable, Sendable {
     }
 }
 
-enum StepStatus: Sendable { case pass, warn, fail, skipped }
+enum StepStatus: Codable, Sendable { case pass, warn, fail, skipped }
 
-struct StepResult: Sendable, Equatable {
+struct StepResult: Codable, Sendable, Equatable {
     let id: StepID
     let status: StepStatus
     let detail: String

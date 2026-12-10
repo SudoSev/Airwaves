@@ -9,12 +9,18 @@ final class SpeedTestModel {
         case failed
     }
 
-    private(set) var state = State.idle
-    private(set) var history = SpeedTestHistory.load()
+    private(set) var state: State
+    private(set) var history: [SpeedTestResult]
     /// Mbps, updated while a test runs.
     private(set) var liveDownload = 0.0
     private(set) var liveUpload = 0.0
     private var task: Task<Void, Never>?
+
+    init() {
+        let history = SpeedTestHistory.load()
+        self.history = history
+        state = history.first.map(State.result) ?? .idle
+    }
 
     func start() {
         state = .running(since: .now)

@@ -12,6 +12,31 @@ final class WiFiScannerService {
     private(set) var lastScanDate: Date?
     var isPaused = false
 
+    struct Record: Codable {
+        let date: Date
+        let networks: [ScannedNetwork]
+    }
+    private static let file = "wifi-scans.json"
+    static let retention: TimeInterval = 15 * 60
+    /// Newest first.
+    private var saved: [Record]
+
+    /// Keeps records newer than the retention window.
+    static func recent(_ records: [Record], now: Date) -> [Record] {
+        records.filter { now.timeIntervalSince($0.date) <= retention }
+    }
+
+    init() {
+        saved = Self.recent(ResultStore.load(Self.file), now: .now)
+        // Replay oldest to newest through the live merge path so the list and signal history come back.
+        for record in saved.reversed() { apply(record.networks, at: record.date) }
+    }
+
+    private func apply(_ networks: [ScannedNetwork], at date: Date) {
+        tracked = TrackedNetwork.merge(tracked, scan: networks, now: date, policy: WiFiSettings.currentPolicy())
+        lastScanDate = date
+    }
+
     var trackedNetworks: [TrackedNetwork] { Array(tracked.values) }
 
     func isShownInGraphs(_ id: String) -> Bool { !hiddenFromGraphs.contains(id) }
@@ -42,8 +67,9 @@ final class WiFiScannerService {
                 return ScannedNetwork.markingConnected(scanned, to: connection)
             }.value
             let now = Date.now
-            tracked = TrackedNetwork.merge(tracked, scan: networks, now: now, policy: WiFiSettings.currentPolicy())
-            lastScanDate = now
+            apply(networks, at: now)
+            saved = Self.recent([Record(date: now, networks: networks)] + saved, now: now)
+            ResultStore.save(saved, to: Self.file)
         } catch {
             errorMessage = error.localizedDescription
         }

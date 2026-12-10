@@ -15,6 +15,20 @@ final class LANScanModel {
     private(set) var lastScan: Date?
     private var task: Task<Void, Never>?
 
+    private struct Record: Codable {
+        let date: Date
+        let devices: [LANDevice]
+    }
+    private static let file = "lan-scans.json"
+    private static let limit = 20
+
+    init() {
+        let saved: [Record] = ResultStore.load(Self.file)
+        guard let latest = saved.first else { return }
+        devices = latest.devices
+        lastScan = latest.date
+    }
+
     func scan() {
         task?.cancel()
         phase = .scanning
@@ -77,7 +91,10 @@ final class LANScanModel {
             ].compactMap { $0 }
             return LANDevice(ip: ip, hostname: names[ip] ?? "", mac: mac, latencyMs: latencies[ip], tags: tags)
         }.sorted { $0.ipSortKey < $1.ipSortKey }
-        lastScan = Date()
+        let now = Date()
+        lastScan = now
         phase = .idle
+        let history: [Record] = ResultStore.load(Self.file)
+        ResultStore.save(Array(([Record(date: now, devices: devices)] + history).prefix(Self.limit)), to: Self.file)
     }
 }
