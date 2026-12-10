@@ -195,7 +195,8 @@ private struct SpectrumChart: View {
     private var neighbors: [ScannedNetwork] { networks.filter { $0.id != mine?.id } }
 
     var body: some View {
-        GeometryReader { geo in chart(labelled: labelledIDs(networks, band: band, plotSize: geo.size, ceiling: -30)) }
+        // Plot area is the view minus the axis labels (~40 pt left, ~24 pt bottom).
+        GeometryReader { geo in chart(labelled: labelledIDs(networks, band: band, plotSize: CGSize(width: geo.size.width - 40, height: geo.size.height - 24), ceiling: -30)) }
     }
 
     private func chart(labelled topIDs: Set<ScannedNetwork.ID>) -> some View {
@@ -398,7 +399,7 @@ func labelledIDs(_ networks: [ScannedNetwork], band: Band, plotSize: CGSize, flo
         let w = Double(n.ssid.count) * 7
         let cx = (Double(n.centerChannel) - x.lowerBound) / (x.upperBound - x.lowerBound) * plotSize.width
         let by = (ceiling - Double(n.rssi)) / (ceiling - floor) * plotSize.height
-        let box = CGRect(x: cx - w / 2, y: by - 16, width: w, height: 16)
+        let box = CGRect(x: cx - w / 2, y: by - 18, width: w, height: 18)
         if placed.contains(where: { $0.intersects(box) }) { continue }
         placed.append(box)
         ids.insert(n.id)
