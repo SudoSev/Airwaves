@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Airwaves: see the Wi-Fi around you, then make yours faster</title>
+  <meta name="description" content="Airwaves is a free, open-source Mac app that shows every Wi-Fi network around you and explains, in plain English, how to set up your router for the best speed.">
+  <meta name="theme-color" content="#0b1120">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="nav wrap">
+    <a class="brand" href="#top" aria-label="Airwaves home">
+      <img src="favicon.svg" alt="" width="32" height="32">
+      <span>Airwaves</span>
+    </a>
+    <nav aria-label="Main">
+      <a href="#fixes">What it does</a>
+      <a href="#privacy">Privacy</a>
+      <a href="https://github.com/OWNER/REPO">GitHub</a>
+      <a class="btn btn-small" href="#download">Download</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero wrap">
+      <h1>Your Wi-Fi has noisy neighbors.</h1>
+      <p class="lede">Airwaves is a free Mac app that shows every Wi-Fi network around you and tells you, in plain English, how to set up your router for the best speed. No networking degree required.</p>
+      <div class="actions">
+        <a class="btn" href="https://github.com/OWNER/REPO/releases/latest">Download for Mac</a>
+        <span class="fine">Free and open source. macOS 14 or later.</span>
+      </div>
+
+      <figure class="airspace">
+        <svg viewBox="-30 0 1360 380" role="img" aria-labelledby="airspace-title">
+          <title id="airspace-title">A channel graph of the 2.4 GHz band. Your network shares channel 6 with three neighbors, then moves to channel 11, where it has the air to itself.</title>
+          <g class="grid">
+            <line x1="-30" y1="330" x2="1330" y2="330"/>
+          </g>
+          <g class="ticks">
+            <text x="150" y="362">1</text><text x="250" y="362">2</text><text x="350" y="362">3</text>
+            <text x="450" y="362">4</text><text x="550" y="362">5</text><text x="650" y="362">6</text>
+            <text x="750" y="362">7</text><text x="850" y="362">8</text><text x="950" y="362">9</text>
+            <text x="1050" y="362">10</text><text x="1150" y="362">11</text>
+          </g>
+          <g class="net" style="--c: #a78bfa"><path d="M-30 330 40 181.5H260L330 330Z"/><text x="150" y="171">Apt 4B</text></g>
+          <g class="net" style="--c: #fbbf24"><path d="M-30 330 40 253.5H260L330 330Z"/><text x="150" y="244">HomeBase-K7</text></g>
+          <g class="net" style="--c: #22d3ee"><path d="M270 330 340 217.5H560L630 330Z"/><text x="450" y="207">Casa Rivera</text></g>
+          <g class="net" style="--c: #f472b6"><path d="M470 330 540 235.5H760L830 330Z"/><text x="650" y="226">Bluebird Bakery</text></g>
+          <g class="net" style="--c: #34d399"><path d="M470 330 540 199.5H760L830 330Z"/><text x="650" y="190">The LAN Before Time</text></g>
+          <g class="net" style="--c: #ff8a3d"><path d="M470 330 540 163.5H760L830 330Z"/><text x="650" y="154">Pretty Fly for a WiFi</text></g>
+          <g class="net you" style="--c: #3b82f6">
+            <path d="M470 330 540 118.5H760L830 330Z"/>
+            <text x="650" y="104">You</text>
+          </g>
+        </svg>
+        <figcaption>
+          <span class="cap-before">Channel 6: you and three neighbors, all taking turns.</span>
+          <span class="cap-after">Channel 11: all yours.</span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="shot wrap">
+      <div class="copy">
+        <h2>It starts with a sentence, not a spreadsheet.</h2>
+        <p>Airwaves checks your Wi-Fi every 10 seconds and sums it up in one line. Want the numbers? Hover any term for a plain explanation.</p>
+      </div>
+      <img src="assets/airwaves-app.webp" width="1531" height="1007" alt="The Airwaves Wi-Fi Analyzer. A banner reads: Your Wi-Fi is in good shape. Below it, a table lists nearby networks with their signal, band and channel.">
+      <div class="scale" aria-label="How to read signal strength">
+        <p>Signal is measured in dBm. Closer to zero is stronger.</p>
+        <div class="bar" aria-hidden="true"></div>
+        <ol>
+          <li style="--at: 33%"><b>-50</b> Excellent</li>
+          <li style="--at: 67%"><b>-70</b> Okay</li>
+          <li style="--at: 83%"><b>-80</b> Poor</li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="fixes" class="fixes wrap">
+      <h2>Three router fixes, no jargon.</h2>
+
+      <article class="fix">
+        <svg viewBox="0 0 360 180" aria-hidden="true">
+          <line class="axis" x1="0" y1="160" x2="360" y2="160"/>
+          <path class="mini" style="--c: #ff8a3d" d="M40 160 70 80H150L180 160Z"/>
+          <path class="mini" style="--c: #34d399" d="M40 160 70 105H150L180 160Z"/>
+          <path class="mini" style="--c: #f472b6" d="M40 160 70 125H150L180 160Z"/>
+          <path class="mini you" style="--c: #3b82f6" d="M200 160 230 55H310L340 160Z"/>
+        </svg>
+        <div>
+          <h3>Move to a quieter channel</h3>
+          <p>The Channels view shows which slices of the airwaves your neighbors crowd. Pick an empty one in your router's settings and stop waiting your turn.</p>
+        </div>
+      </article>
+
+      <article class="fix">
+        <svg viewBox="0 0 360 180" aria-hidden="true">
+          <path class="arc" style="--c: #ff8a3d" d="M40 160A150 150 0 0 1 340 160"/>
+          <path class="arc" style="--c: #34d399" d="M90 160A100 100 0 0 1 290 160"/>
+          <path class="arc" style="--c: #3b82f6" d="M135 160A55 55 0 0 1 245 160"/>
+          <rect class="router" x="174" y="146" width="32" height="14" rx="3"/>
+          <text class="lbl" x="190" y="28">2.4 GHz</text>
+          <text class="lbl" x="190" y="78">5 GHz</text>
+          <text class="lbl" x="190" y="122">6 GHz</text>
+        </svg>
+        <div>
+          <h3>Pick the right band</h3>
+          <p>2.4 GHz reaches farther through walls. 5 and 6 GHz are faster up close. Airwaves shows which band each network uses, so you can join the one that suits the room.</p>
+        </div>
+      </article>
+
+      <article class="fix">
+        <svg viewBox="0 0 360 180" aria-hidden="true">
+          <line class="axis" x1="0" y1="160" x2="360" y2="160"/>
+          <polyline class="sig" points="10,128 40,132 70,124 100,134 130,126 160,130 190,72 220,64 250,70 280,60 310,66 340,58"/>
+          <line class="mark" x1="175" y1="20" x2="175" y2="160"/>
+          <text class="lbl" x="175" y="14">Moved the router</text>
+        </svg>
+        <div>
+          <h3>Find the sweet spot</h3>
+          <p>Watch your signal over the last 15 minutes as you move the router or your laptop. When the line jumps up, you found a better spot.</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="extras wrap">
+      <h2>Plus a few handy extras.</h2>
+      <ul>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-2h12v2"/></svg>
+          <h3>LAN Scan</h3>
+          <p>See every device on your home network, with its address and how fast it answers.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></svg>
+          <h3>Internet Check</h3>
+          <p>Tests your router, DNS and internet in order, then tells you where the problem is.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 17 4-5"/><circle cx="12" cy="17" r="1"/></svg>
+          <h3>Speed Test</h3>
+          <p>Measures download, upload and responsiveness using Apple's own test servers.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section id="privacy" class="privacy wrap">
+      <h2>Free. Open source. Private.</h2>
+      <p>No account, no ads, no tracking. Your scans stay on your Mac. Airwaves asks for Location only because macOS hides Wi-Fi names without it, and it never stores or sends where you are.</p>
+      <a class="link" href="https://github.com/OWNER/REPO">Read the code on GitHub</a>
+    </section>
+
+    <section id="download" class="download wrap">
+      <h2>Get Airwaves.</h2>
+      <div class="actions">
+        <a class="btn" href="https://github.com/OWNER/REPO/releases/latest">Download for Mac</a>
+        <span class="fine">macOS 14 Sonoma or later. Apple silicon and Intel.</span>
+      </div>
+      <h3>First launch</h3>
+      <ol class="steps">
+        <li>Open the download and drag Airwaves to Applications.</li>
+        <li>Control-click Airwaves and choose Open. macOS asks first because Airwaves isn't notarized by Apple. On macOS 15 or later, go to System Settings, then Privacy &amp; Security, and click Open Anyway.</li>
+        <li>Allow Location when asked, so Airwaves can show network names.</li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="foot wrap">
+    <p>Made for everyone who has restarted the router just in case.</p>
+    <p><a href="https://github.com/OWNER/REPO">Source on GitHub</a> · MIT License</p>
+  </footer>
+  <script>
+    // Play the channel hop once the graph is on screen, so visitors see it happen.
+    const airspace = document.querySelector(".airspace");
+    new IntersectionObserver(([entry], observer) => {
+      if (!entry.isIntersecting) return;
+      airspace.classList.add("play");
+      observer.disconnect();
+    }, { threshold: 0.6 }).observe(airspace);
+  </script>
+</body>
+</html>
