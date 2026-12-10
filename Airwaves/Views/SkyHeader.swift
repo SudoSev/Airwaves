@@ -12,7 +12,7 @@ struct SkyHeader<Accessory: View, Panel: View>: View {
         SplitRow {
             VStack(alignment: .leading, spacing: 12) {
                 Text(headline).font(.system(size: 34, weight: .semibold))
-                Text(sentence).font(.system(size: 14)).opacity(0.92)
+                Text(sentence).font(.system(size: 16)).opacity(0.92)
                 accessory
             }
             .foregroundStyle(.white)
