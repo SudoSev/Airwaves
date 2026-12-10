@@ -46,14 +46,15 @@ struct RootView: View {
         NavigationSplitView {
             List(SidebarItem.allCases, selection: $selection) { item in
                 Label {
-                    Text(item.title)
+                    Text(item.title).font(.system(size: 14))
                 } icon: {
                     Image(systemName: item.symbol)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(.white)
-                        .frame(width: 20, height: 20)
-                        .background(item.color, in: RoundedRectangle(cornerRadius: 5))
+                        .frame(width: 26, height: 26)
+                        .background(item.color, in: RoundedRectangle(cornerRadius: 7))
                 }
+                .padding(.vertical, 5)
                 .tag(item)
             }
             .listStyle(.sidebar)
