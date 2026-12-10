@@ -24,9 +24,23 @@ final class LANScanModel {
 
     init() {
         let saved: [Record] = ResultStore.load(Self.file)
-        guard let latest = saved.first else { return }
-        devices = latest.devices
-        lastScan = latest.date
+        if let latest = saved.first {
+            devices = latest.devices
+            lastScan = latest.date
+        }
+        Task { await refreshNetwork() }
+    }
+
+    /// Fills router, this Mac's IP and subnet without scanning. False when there is no network.
+    @discardableResult
+    func refreshNetwork() async -> Bool {
+        guard let route = await DefaultRoute.current(), let name = route.interface,
+              let local = LANScan.ipv4Address(of: name) else { return false }
+        interface = name
+        subnet = LANScan.subnet(address: local.address, prefix: local.prefix)
+        router = route.gateway
+        ownIP = LANScan.string(local.address)
+        return true
     }
 
     func scan() {
@@ -43,19 +57,13 @@ final class LANScanModel {
 
     // A cancelled run never touches state again: stop() or the next scan() owns it.
     private func run() async {
-        guard let route = await DefaultRoute.current(), let name = route.interface,
-              let local = LANScan.ipv4Address(of: name) else {
+        guard await refreshNetwork(), let name = interface, let subnet, let ownIP else {
             if !Task.isCancelled { phase = .noNetwork }
             return
         }
         guard !Task.isCancelled else { return }
-        let subnet = LANScan.subnet(address: local.address, prefix: local.prefix)
-        let ownIP = LANScan.string(local.address)
+        let gateway = router
         let ips = subnet.hosts.map(LANScan.string)
-        interface = name
-        self.subnet = subnet
-        router = route.gateway
-        self.ownIP = ownIP
 
         let responders = await LANScan.sweep(ips) { [self] done in
             if !Task.isCancelled { probed = done }
@@ -86,7 +94,7 @@ final class LANScanModel {
             let mac = macs[ip] ?? ""
             let tags = [
                 ip == ownIP ? "This Mac" : nil,
-                ip == route.gateway ? "Router" : nil,
+                ip == gateway ? "Router" : nil,
                 LANScan.isPrivateMAC(mac) ? LANScan.privateAddressTag : nil,
             ].compactMap { $0 }
             return LANDevice(ip: ip, hostname: names[ip] ?? "", mac: mac, latencyMs: latencies[ip], tags: tags)
