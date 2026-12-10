@@ -257,6 +257,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSLocationUsageDescription = "Airwaves needs Location Services because macOS hides Wi-Fi network names from apps without it. Your location is never stored or sent anywhere.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Airwaves scans your local network to list the devices connected to it.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Airwaves needs Location Services because macOS hides Wi-Fi network names from apps without it. Your location is never stored or sent anywhere.";
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
 				MARKETING_VERSION = 0.1.0;
@@ -273,6 +274,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSLocationUsageDescription = "Airwaves needs Location Services because macOS hides Wi-Fi network names from apps without it. Your location is never stored or sent anywhere.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Airwaves scans your local network to list the devices connected to it.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Airwaves needs Location Services because macOS hides Wi-Fi network names from apps without it. Your location is never stored or sent anywhere.";
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
 				MARKETING_VERSION = 0.1.0;

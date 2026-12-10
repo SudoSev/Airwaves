@@ -1,0 +1,63 @@
+import SwiftUI
+
+enum SidebarItem: String, CaseIterable, Identifiable {
+    case wifi, lan, internet, speed
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .wifi: "Wi-Fi Analyzer"
+        case .lan: "LAN Scan"
+        case .internet: "Internet Check"
+        case .speed: "Speed Test"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .wifi: "wifi"
+        case .lan: "desktopcomputer"
+        case .internet: "globe"
+        case .speed: "speedometer"
+        }
+    }
+}
+
+struct RootView: View {
+    @AppStorage("sidebarSelection") private var selection = SidebarItem.wifi
+    // Owned here so scanning continues while another tool is shown.
+    @State private var scanner = WiFiScannerService()
+    @State private var locationManager = LocationPermissionManager()
+
+    var body: some View {
+        NavigationSplitView {
+            List(SidebarItem.allCases, selection: $selection) { item in
+                Label(item.title, systemImage: item.symbol).tag(item)
+            }
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(min: 190, ideal: 210)
+        } detail: {
+            switch selection {
+            case .wifi: WiFiAnalyzerView(scanner: scanner, locationManager: locationManager)
+            case .lan: LANScanView()
+            case .internet: InternetCheckView()
+            case .speed: SpeedTestView()
+            }
+        }
+        // Only prompt on first launch; requestPermission() opens System Settings when denied.
+        .task {
+            if locationManager.authorizationStatus == .notDetermined { locationManager.requestPermission() }
+        }
+        .task(id: scanner.isPaused) {
+            guard !scanner.isPaused else { return }
+            while !Task.isCancelled {
+                await scanner.scan()
+                try? await Task.sleep(for: .seconds(10))
+            }
+        }
+        // SSIDs only appear once access is granted, so rescan right away.
+        .onChange(of: locationManager.authorizationStatus) {
+            Task { await scanner.scan() }
+        }
+    }
+}

@@ -8,6 +8,7 @@ final class WiFiScannerService {
     private(set) var isScanning = false
     private(set) var errorMessage: String?
     private(set) var lastScanDate: Date?
+    var isPaused = false
 
     func scan() async {
         guard !isScanning else { return }

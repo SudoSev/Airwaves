@@ -6,7 +6,7 @@ struct AirwavesApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootView()
                 .onAppear { appearance.apply() }
                 .onChange(of: appearance) { appearance.apply() }
         }

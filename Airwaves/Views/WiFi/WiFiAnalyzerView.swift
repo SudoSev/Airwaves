@@ -6,13 +6,12 @@ enum ViewMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
-struct ContentView: View {
-    @State private var scanner = WiFiScannerService()
-    @State private var locationManager = LocationPermissionManager()
+struct WiFiAnalyzerView: View {
+    let scanner: WiFiScannerService
+    let locationManager: LocationPermissionManager
 
     @State private var selectedBand: Band?
     @State private var viewMode: ViewMode = .list
-    @State private var isPaused = false
     @State private var sortOrder = [KeyPathComparator(\ScannedNetwork.rssi, order: .reverse)]
 
     var filteredNetworks: [ScannedNetwork] {
@@ -71,13 +70,13 @@ struct ContentView: View {
 
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
-                    isPaused.toggle()
+                    scanner.isPaused.toggle()
                 } label: {
-                    Label(isPaused ? "Resume" : "Pause", systemImage: isPaused ? "play.fill" : "pause.fill")
+                    Label(scanner.isPaused ? "Resume" : "Pause", systemImage: scanner.isPaused ? "play.fill" : "pause.fill")
                         .labelStyle(.iconOnly)
                 }
-                .accessibilityLabel(isPaused ? "Resume auto refresh" : "Pause auto refresh")
-                .help(isPaused ? "Resume auto refresh" : "Pause auto refresh")
+                .accessibilityLabel(scanner.isPaused ? "Resume auto refresh" : "Pause auto refresh")
+                .help(scanner.isPaused ? "Resume auto refresh" : "Pause auto refresh")
 
                 Button {
                     Task { await scanner.scan() }
@@ -96,21 +95,6 @@ struct ContentView: View {
                 .disabled(scanner.isScanning)
             }
         }
-        // Only prompt on first launch; requestPermission() opens System Settings when denied.
-        .task {
-            if locationManager.authorizationStatus == .notDetermined { locationManager.requestPermission() }
-        }
-        .task(id: isPaused) {
-            guard !isPaused else { return }
-            while !Task.isCancelled {
-                await scanner.scan()
-                try? await Task.sleep(for: .seconds(10))
-            }
-        }
-        // SSIDs only appear once access is granted, so rescan right away.
-        .onChange(of: locationManager.authorizationStatus) {
-            Task { await scanner.scan() }
-        }
     }
 
     private var statusBar: some View {
@@ -125,7 +109,7 @@ struct ContentView: View {
                 Text("·")
                 Text("Updated \(date, style: .relative) ago")
                 Text("·")
-                Text(isPaused ? "Auto refresh paused" : "Auto refresh every 10 s")
+                Text(scanner.isPaused ? "Auto refresh paused" : "Auto refresh every 10 s")
             } else {
                 Text("Scanning…")
             }
