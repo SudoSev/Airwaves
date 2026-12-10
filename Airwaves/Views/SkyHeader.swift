@@ -24,7 +24,7 @@ struct SkyHeader<Accessory: View, Panel: View>: View {
         }
         .padding(.horizontal, 28)
         .padding(.vertical, 24)
-        .frame(height: 236)
+        .frame(height: 264)
         .background(LinearGradient(gradient: Theme.sky(for: tier), startPoint: .top, endPoint: .bottom))
     }
 }
