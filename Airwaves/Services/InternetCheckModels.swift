@@ -12,6 +12,16 @@ enum StepID: CaseIterable, Codable, Sendable {
         case .web: "Web (HTTPS)"
         }
     }
+
+    var explanation: String {
+        switch self {
+        case .connection: Glossary.connection
+        case .router: Glossary.router
+        case .internet: Glossary.internet
+        case .dns: Glossary.dns
+        case .web: Glossary.web
+        }
+    }
 }
 
 enum StepStatus: Codable, Sendable { case pass, warn, fail, skipped }

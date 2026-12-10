@@ -17,18 +17,6 @@ struct SplitRow<Left: View, Right: View>: View {
     }
 }
 
-/// Plain-language hover explanations for the technical terms shown in the header and table.
-enum Glossary {
-    static let signal = "How strongly your device hears the router, in dBm. Closer to 0 is stronger: -50 is excellent, -70 is okay, -80 is poor."
-    static let noise = "Background radio interference, in dBm. Lower (more negative) is better."
-    static let snr = "Signal-to-noise ratio: how far the signal rises above the noise. Higher is better; 25 dB or more is good."
-    static let channel = "The slice of the radio band the network uses. Networks on the same or overlapping channels compete for airtime."
-    static let width = "How wide the channel is, in MHz. Wider channels can be faster but overlap more neighbors."
-    static let standard = "The Wi-Fi generation the router supports, such as Wi-Fi 6 or Wi-Fi 7. Newer is generally faster."
-    static let security = "How the network is protected. WPA3 is strongest, WPA2 is fine, Open and WEP are not safe."
-    static let band = "The radio frequency range: 2.4 GHz reaches farther, 5 and 6 GHz are faster over shorter distances."
-}
-
 struct SkyHeaderView: View {
     let health: WiFiHealth
     let isLocationAuthorized: Bool
@@ -92,7 +80,7 @@ private struct ConnectedStats: View {
                 Text("dBm · \(SignalTier(rssi: network.rssi).label)")
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.secondaryInk)
-                helpIcon(Glossary.signal)
+                InfoButton(term: "signal strength", text: Glossary.signal)
             }
             .padding(.vertical, 4)
             .accessibilityElement(children: .ignore)
@@ -119,22 +107,15 @@ private struct ConnectedStats: View {
         .frame(maxHeight: .infinity, alignment: .top)
     }
 
-    private func helpIcon(_ text: String) -> some View {
-        Image(systemName: "questionmark.circle")
-            .font(.system(size: 10))
-            .foregroundStyle(Theme.secondaryInk)
-            .help(text)
-    }
-
     private func stat(_ label: String, _ help: String, _ value: String, color: Color = Theme.ink) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 3) {
                 Text(label).font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
-                helpIcon(help)
+                InfoButton(term: label, text: help)
             }
             Text(value).font(.system(size: 13, weight: .semibold)).foregroundStyle(color)
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 }
 

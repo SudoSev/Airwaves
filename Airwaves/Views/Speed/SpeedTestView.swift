@@ -102,16 +102,21 @@ struct SpeedTestView: View {
                 .frame(height: 96, alignment: .top)
                 .clipped()
                 VStack(spacing: 0) {
-                    rollingNumber(download, size: 34)
-                    Text("Mbps").font(.system(size: 13)).foregroundStyle(Theme.secondaryInk)
-                    Text("Download").font(.system(size: 13)).foregroundStyle(Theme.secondaryInk)
+                    VStack(spacing: 0) {
+                        rollingNumber(download, size: 34)
+                        Text("Mbps").font(.system(size: 13)).foregroundStyle(Theme.secondaryInk)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Download \(SpeedTest.formatNumber(download, decimals: 1)) Mbps")
+                    HStack(spacing: 3) {
+                        Text("Download").font(.system(size: 13)).foregroundStyle(Theme.secondaryInk)
+                        InfoButton(term: "Download", text: Glossary.download)
+                    }
                 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Download \(SpeedTest.formatNumber(download, decimals: 1)) Mbps")
             }
             HStack(spacing: 28) {
-                labeled("Upload", rollingNumber(upload, size: 17), unit: "Mbps")
-                labeled("Responsiveness", responsiveness.map { rollingNumber($0, size: 17, decimals: 0) }, unit: "RPM")
+                labeled("Upload", Glossary.upload, rollingNumber(upload, size: 17), unit: "Mbps")
+                labeled("Responsiveness", Glossary.responsiveness, responsiveness.map { rollingNumber($0, size: 17, decimals: 0) }, unit: "RPM")
             }
         }
         .foregroundStyle(Theme.ink)
@@ -127,9 +132,12 @@ struct SpeedTestView: View {
             .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: value)
     }
 
-    private func labeled(_ title: String, _ value: (some View)?, unit: String) -> some View {
+    private func labeled(_ title: String, _ help: String, _ value: (some View)?, unit: String) -> some View {
         HStack(spacing: 6) {
-            Text(title).font(.system(size: 14)).foregroundStyle(Theme.secondaryInk)
+            HStack(spacing: 3) {
+                Text(title).font(.system(size: 14)).foregroundStyle(Theme.secondaryInk)
+                InfoButton(term: title, text: help)
+            }
             if let value {
                 value
                 Text(unit).font(.system(size: 14)).foregroundStyle(Theme.secondaryInk)
@@ -137,7 +145,7 @@ struct SpeedTestView: View {
                 Text("measuring").font(.system(size: 14)).foregroundStyle(Theme.secondaryInk)
             }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 
     /// Mean of the non-nil values; nil when there are none.
@@ -166,16 +174,19 @@ struct SpeedTestView: View {
         let best = history.max { ($0.output.dlThroughput ?? 0) < ($1.output.dlThroughput ?? 0) }
         let latency = Self.average(history.map(\.output.baseRtt))
         return HStack(spacing: 12) {
-            summaryCard("Average download", SpeedTest.formatMbps(Self.average(history.map(\.output.dlThroughput))), "Mbps", count)
-            summaryCard("Average upload", SpeedTest.formatMbps(Self.average(history.map(\.output.ulThroughput))), "Mbps", count)
+            summaryCard("Average download", SpeedTest.formatMbps(Self.average(history.map(\.output.dlThroughput))), "Mbps", count, help: Glossary.download)
+            summaryCard("Average upload", SpeedTest.formatMbps(Self.average(history.map(\.output.ulThroughput))), "Mbps", count, help: Glossary.upload)
             summaryCard("Best download", SpeedTest.formatMbps(best?.output.dlThroughput), "Mbps", best?.date.formatted(date: .abbreviated, time: .shortened) ?? "")
-            summaryCard("Average latency", SpeedTest.formatNumber(latency, decimals: 1), "ms", "Idle")
+            summaryCard("Average latency", SpeedTest.formatNumber(latency, decimals: 1), "ms", "Idle", help: Glossary.idleLatency)
         }
     }
 
-    private func summaryCard(_ label: String, _ value: String, _ unit: String, _ footnote: String) -> some View {
+    private func summaryCard(_ label: String, _ value: String, _ unit: String, _ footnote: String, help: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(label).font(.system(size: 14)).foregroundStyle(Theme.secondaryInk)
+            HStack(spacing: 3) {
+                Text(label).font(.system(size: 14)).foregroundStyle(Theme.secondaryInk)
+                if let help { InfoButton(term: label, text: help) }
+            }
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(value).font(.system(size: 28, weight: .semibold)).fontDesign(.rounded).monospacedDigit().foregroundStyle(Theme.ink)
                 if value != "—" { Text(unit).font(.system(size: 15)).foregroundStyle(Theme.secondaryInk) }
@@ -185,7 +196,7 @@ struct SpeedTestView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .panelBackground()
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 
     private var chartPanel: some View {
@@ -216,13 +227,21 @@ struct SpeedTestView: View {
         .panelBackground()
     }
 
+    private func tableHeader(_ title: String, _ help: String) -> some View {
+        HStack(spacing: 3) {
+            Text(title)
+            InfoButton(term: title, text: help)
+        }
+    }
+
     private var resultsTable: some View {
         Grid(horizontalSpacing: 16, verticalSpacing: 0) {
             GridRow {
                 Text("Date").gridColumnAlignment(.leading)
-                ForEach(["Download", "Upload", "Responsiveness", "Idle latency"], id: \.self) {
-                    Text($0).gridColumnAlignment(.trailing)
-                }
+                Text("Download").gridColumnAlignment(.trailing)
+                Text("Upload").gridColumnAlignment(.trailing)
+                tableHeader("Responsiveness", Glossary.responsiveness).gridColumnAlignment(.trailing)
+                tableHeader("Idle latency", Glossary.idleLatency).gridColumnAlignment(.trailing)
             }
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(Theme.secondaryInk)

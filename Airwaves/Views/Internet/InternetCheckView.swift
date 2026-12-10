@@ -65,10 +65,11 @@ struct InternetCheckView: View {
                 .symbolEffect(.bounce, options: .nonRepeating, value: reduceMotion ? nil : result?.status)
                 .accessibilityLabel(label(result?.status))
             Text(id.title).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.ink)
+            InfoButton(term: id.title, text: id.explanation)
             Spacer(minLength: 8)
             if let result { Text(result.detail).font(.system(size: 14)).foregroundStyle(Theme.secondaryInk).lineLimit(1) }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 
     private func symbol(_ status: StepStatus?) -> String {

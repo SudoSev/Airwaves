@@ -79,11 +79,11 @@ struct LANScanView: View {
         } panel: {
             Grid(alignment: .leading, horizontalSpacing: 28, verticalSpacing: 16) {
                 GridRow {
-                    field("Router IP", model.router)
-                    field("This Mac IP", model.ownIP)
+                    field("Router IP", Glossary.routerIP, model.router)
+                    field("This Mac IP", Glossary.macIP, model.ownIP)
                 }
                 GridRow {
-                    field("Subnet", model.subnet?.cidr)
+                    field("Subnet", Glossary.subnet, model.subnet?.cidr)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Last scan").font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
                         if let date = model.lastScan {
@@ -100,9 +100,12 @@ struct LANScanView: View {
         }
     }
 
-    private func field(_ label: String, _ value: String?) -> some View {
+    private func field(_ label: String, _ help: String, _ value: String?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
+            HStack(spacing: 3) {
+                Text(label).font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
+                InfoButton(term: label, text: help)
+            }
             Text(value ?? "—").font(.system(size: 15, design: .monospaced)).textSelection(.enabled)
         }
     }
@@ -115,12 +118,7 @@ struct LANScanView: View {
                         .fontWeight(.medium)
                         .foregroundStyle(device.hostname.isEmpty ? .secondary : .primary)
                     ForEach(device.tags, id: \.self) { tag in
-                        Text(tag)
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(Theme.border, in: Capsule())
+                        TagChip(tag: tag)
                     }
                 }
                 .cell()
@@ -158,6 +156,34 @@ struct LANScanView: View {
     private func copy(_ lines: [String]) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(lines.joined(separator: "\n"), forType: .string)
+    }
+}
+
+private struct TagChip: View {
+    let tag: String
+    @State private var isShowing = false
+
+    var body: some View {
+        let chip = Text(tag)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(Theme.border, in: Capsule())
+        if tag == LANScan.privateAddressTag {
+            Button { isShowing.toggle() } label: { chip }
+                .buttonStyle(.plain)
+                .accessibilityHint("Explains private addresses")
+                .popover(isPresented: $isShowing, arrowEdge: .bottom) {
+                    Text(Glossary.privateAddress)
+                        .font(.system(size: 14))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(width: 280, alignment: .leading)
+                        .padding(14)
+                }
+        } else {
+            chip
+        }
     }
 }
 
