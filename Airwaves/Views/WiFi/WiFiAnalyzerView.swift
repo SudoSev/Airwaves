@@ -40,9 +40,20 @@ struct WiFiAnalyzerView: View {
     @ViewBuilder private var content: some View {
         switch viewMode {
         case .list:
-            NetworkTableView(scanner: scanner, networks: filteredNetworks, moreDetails: moreDetails, sortOrder: $sortOrder)
-                .padding(.horizontal, 28)
-                .padding(.vertical, 16)
+            VStack(spacing: 12) {
+                // Actions sit above the panel, never inside it.
+                HStack {
+                    Text("Nearby networks").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.ink)
+                    Spacer()
+                    Toggle("Show all columns", isOn: $moreDetails)
+                        .toggleStyle(.switch)
+                        .font(.system(size: 14))
+                        .help("Adds BSSID, width, mode, noise, SNR and more")
+                }
+                NetworkTableView(scanner: scanner, networks: filteredNetworks, moreDetails: moreDetails, sortOrder: $sortOrder)
+            }
+            .padding(.horizontal, 28)
+            .padding(.vertical, 16)
         case .channels:
             ChannelGraphView(
                 networks: graphNetworks.filter(\.isActive).map(\.network),
@@ -66,11 +77,6 @@ struct WiFiAnalyzerView: View {
                     SegmentedControl(title: "Band", options: Band.allCases, label: \.rawValue, selection: Binding(get: { graphBand }, set: { selectedBand = $0 }))
                 }
             } trailing: {
-                if viewMode == .list {
-                    Toggle("More details", isOn: $moreDetails)
-                        .toggleStyle(.button)
-                        .help("Show every column")
-                }
                 Button("Export CSV", systemImage: "square.and.arrow.up", action: exportCSV)
                     .buttonStyle(.bordered)
                     .labelStyle(.iconOnly)
