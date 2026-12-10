@@ -82,11 +82,11 @@ private struct ConnectedStats: View {
                     .foregroundStyle(Theme.secondaryInk)
                 InfoButton(term: "signal strength", text: Glossary.signal)
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, 2)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Signal \(network.rssi) dBm, \(SignalTier(rssi: network.rssi).label)")
 
-            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
+            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
                 GridRow {
                     stat("Noise", Glossary.noise, network.noise != 0 ? "\(network.noise) dBm" : "Unknown")
                     stat("SNR", Glossary.snr, network.snr.map { "\($0) dB" } ?? "Unknown", color: network.snr == nil ? Theme.ink : Theme.signalColor(for: network.rssi))
@@ -110,10 +110,10 @@ private struct ConnectedStats: View {
     private func stat(_ label: String, _ help: String, _ value: String, color: Color = Theme.ink) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 3) {
-                Text(label).font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
+                Text(label).font(.system(size: 13)).foregroundStyle(Theme.secondaryInk)
                 InfoButton(term: label, text: help)
             }
-            Text(value).font(.system(size: 13, weight: .semibold)).foregroundStyle(color)
+            Text(value).font(.system(size: 15, weight: .semibold)).foregroundStyle(color)
         }
         .accessibilityElement(children: .contain)
     }
@@ -168,7 +168,7 @@ private struct SignalHistory: View {
                         PointMark(x: .value("Time", now), y: .value("Signal", value))
                             .opacity(0)
                             .annotation(position: .trailing, spacing: 6) {
-                                Text("\(name) \(value)").font(.system(size: 11)).foregroundStyle(Theme.secondaryInk).fixedSize()
+                                Text("\(name) \(value)").font(.system(size: 12)).foregroundStyle(Theme.secondaryInk).fixedSize()
                             }
                     }
                 }
@@ -178,14 +178,14 @@ private struct SignalHistory: View {
                 .chartXAxis {
                     AxisMarks(values: [start, now]) { value in
                         AxisValueLabel(anchor: value.index == 0 ? .topLeading : .topTrailing) {
-                            Text(value.index == 0 ? "15 min ago" : "Now").font(.system(size: 11)).foregroundStyle(Theme.secondaryInk)
+                            Text(value.index == 0 ? "15 min ago" : "Now").font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
                         }
                     }
                 }
                 .chartYAxis {
                     AxisMarks(position: .leading, values: .stride(by: 10)) { _ in
                         AxisGridLine().foregroundStyle(Theme.border)
-                        AxisValueLabel().font(.system(size: 11)).foregroundStyle(Theme.secondaryInk)
+                        AxisValueLabel().font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
                     }
                 }
                 .accessibilityElement(children: .ignore)

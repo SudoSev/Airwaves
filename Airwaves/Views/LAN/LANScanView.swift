@@ -85,11 +85,11 @@ struct LANScanView: View {
                 GridRow {
                     field("Subnet", Glossary.subnet, model.subnet?.cidr)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Last scan").font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
+                        Text("Last scan").font(.system(size: 14)).foregroundStyle(Theme.secondaryInk)
                         if let date = model.lastScan {
-                            Text("\(date, style: .relative) ago").font(.system(size: 15))
+                            Text("\(date, style: .relative) ago").font(.system(size: 17))
                         } else {
-                            Text("—").font(.system(size: 15))
+                            Text("—").font(.system(size: 17))
                         }
                     }
                 }
@@ -103,10 +103,10 @@ struct LANScanView: View {
     private func field(_ label: String, _ help: String, _ value: String?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 3) {
-                Text(label).font(.system(size: 12)).foregroundStyle(Theme.secondaryInk)
+                Text(label).font(.system(size: 14)).foregroundStyle(Theme.secondaryInk)
                 InfoButton(term: label, text: help)
             }
-            Text(value ?? "—").font(.system(size: 15, design: .monospaced)).textSelection(.enabled)
+            Text(value ?? "—").font(.system(size: 17, design: .monospaced)).textSelection(.enabled)
         }
     }
 

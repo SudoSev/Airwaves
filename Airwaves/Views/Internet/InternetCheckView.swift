@@ -67,7 +67,7 @@ struct InternetCheckView: View {
             Text(id.title).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.ink)
             InfoButton(term: id.title, text: id.explanation)
             Spacer(minLength: 8)
-            if let result { Text(result.detail).font(.system(size: 14)).foregroundStyle(Theme.secondaryInk).lineLimit(1) }
+            if let result { Text(result.detail).font(.system(size: 15)).foregroundStyle(Theme.secondaryInk).lineLimit(1) }
         }
         .accessibilityElement(children: .contain)
     }
