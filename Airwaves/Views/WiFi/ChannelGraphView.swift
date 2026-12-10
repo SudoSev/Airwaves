@@ -1,20 +1,104 @@
 import Charts
 import SwiftUI
 
+/// Claim and nearby list on the left, spectrum chart on the right.
 struct ChannelGraphView: View {
+    /// Networks drawn on the graph (the selected band, already filtered).
     let networks: [ScannedNetwork]
+    /// Every active, named network on any band, for the "Nearby" count.
+    let allNetworks: [ScannedNetwork]
+    let health: WiFiHealth
     let selectedBand: Band
     var inactiveIDs: Set<ScannedNetwork.ID> = []
 
     @State private var hoveredID: ScannedNetwork.ID?
 
+    /// Yours only counts on the band it lives on.
+    private var mine: ScannedNetwork? {
+        health.connected?.network.band == selectedBand ? health.connected?.network : nil
+    }
+
     var body: some View {
-        HStack(alignment: .top, spacing: 16) {
-            BandCard(band: selectedBand, networks: networks, inactiveIDs: inactiveIDs, hoveredID: $hoveredID)
-            SideList(networks: networks, hoveredID: $hoveredID)
+        SplitRow {
+            claimColumn
+        } right: {
+            SpectrumPanel(
+                band: selectedBand, networks: networks, mine: mine,
+                overlapping: health.overlapping.filter { o in networks.contains { $0.id == o.id } },
+                overlapIsWeak: health.overlapIsWeak, inactiveIDs: inactiveIDs, hoveredID: $hoveredID
+            )
         }
-        .padding(16)
+        .padding(.horizontal, 28)
+        .padding(.vertical, 24)
         .onChange(of: selectedBand) { hoveredID = nil } // a highlight from another band would dim every curve
+    }
+
+    private var nearby: [ScannedNetwork] {
+        networks
+            .filter { !inactiveIDs.contains($0.id) && !$0.isHidden && $0.id != mine?.id }
+            .sorted { $0.rssi > $1.rssi }
+    }
+
+    private var claimColumn: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(claimHeadline)
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(Theme.ink)
+            if let sentence = claimSentence {
+                Text(sentence)
+                    .font(.system(size: 14))
+                    .foregroundStyle(Theme.secondaryInk)
+            }
+            VStack(spacing: 0) {
+                HStack {
+                    Text("Nearby").fontWeight(.semibold).foregroundStyle(Theme.ink)
+                    Spacer()
+                    Text("\(countLabel(allNetworks.count)), \(allNetworks.filter { $0.band == selectedBand }.count) on \(selectedBand.rawValue)")
+                        .foregroundStyle(Theme.secondaryInk)
+                }
+                .font(.system(size: 13))
+                .padding(.bottom, 6)
+                ScrollView {
+                    VStack(spacing: 0) {
+                        ForEach(nearby.prefix(8)) { row($0) }
+                    }
+                }
+                .scrollIndicators(.hidden)
+            }
+            .padding(.top, 16)
+        }
+    }
+
+    private var claimHeadline: String {
+        if health.connected == nil { return health.headline }
+        return mine == nil ? "Your network is on \(health.connected?.network.band.rawValue ?? "").": health.overlapHeadline
+    }
+
+    private var claimSentence: String? {
+        if health.connected == nil { return health.sentence }
+        guard mine != nil else { return "Switch to \(health.connected?.network.band.rawValue ?? "") to see how your channel compares." }
+        return health.overlapSentence
+    }
+
+    private func row(_ network: ScannedNetwork) -> some View {
+        let color = Theme.signalColor(for: network.rssi)
+        return HStack(spacing: 0) {
+            Text(network.ssid).lineLimit(1).foregroundStyle(Theme.ink)
+            Spacer(minLength: 8)
+            Text("Ch \(network.channelNumber)").foregroundStyle(Theme.secondaryInk).frame(width: 56, alignment: .leading)
+            HStack(spacing: 7) {
+                Circle().fill(color).frame(width: 6, height: 6)
+                Text("\(network.rssi)").fontWeight(.medium).foregroundStyle(color)
+            }
+            .frame(width: 62, alignment: .trailing)
+        }
+        .font(.system(size: 13))
+        .frame(height: 30)
+        .background(Theme.accent.opacity(hoveredID == network.id ? 0.10 : 0))
+        .contentShape(Rectangle())
+        .onHover { hoveredID = $0 ? network.id : nil }
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 1) }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -47,32 +131,50 @@ func countLabel(_ count: Int) -> String {
     "\(count) \(count == 1 ? "network" : "networks")"
 }
 
-private struct BandCard: View {
+private struct SpectrumPanel: View {
     let band: Band
     let networks: [ScannedNetwork]
+    let mine: ScannedNetwork?
+    let overlapping: [ScannedNetwork]
+    let overlapIsWeak: Bool
     let inactiveIDs: Set<ScannedNetwork.ID>
     @Binding var hoveredID: ScannedNetwork.ID?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("\(band.rawValue) spectrum")
-                    .font(.system(size: 17, weight: .bold))
-                Text(countLabel(networks.count))
-                    .foregroundStyle(.secondary)
-                Spacer()
-            }
+        VStack(spacing: 8) {
             if networks.isEmpty {
                 ContentUnavailableView("No networks", systemImage: "wifi.slash")
-                    .frame(maxWidth: .infinity, minHeight: 300, maxHeight: .infinity)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                SpectrumChart(band: band, networks: networks, inactiveIDs: inactiveIDs, hoveredID: $hoveredID)
-                    .frame(minHeight: 300)
+                SpectrumChart(
+                    band: band, networks: networks, mine: mine, overlapping: overlapping,
+                    overlapIsWeak: overlapIsWeak, inactiveIDs: inactiveIDs, hoveredID: $hoveredID
+                )
             }
+            HStack(spacing: 14) {
+                // Axis title lives here: chartXAxisLabel made Charts drop most channel tick labels.
+                Text("Channel").foregroundStyle(Theme.secondaryInk)
+                Spacer()
+                legend("You", fill: Theme.accent.opacity(0.12), stroke: Theme.accent)
+                legend("Neighbors", fill: Theme.neighborFill.opacity(0.6), stroke: Theme.neighborStroke)
+                legend("Overlap", fill: Theme.overlap.opacity(0.3), stroke: Theme.overlap)
+            }
+            .font(.system(size: 11))
+            .foregroundStyle(Theme.secondaryInk)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .card()
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.border, lineWidth: 1))
+    }
+
+    private func legend(_ title: String, fill: Color, stroke: Color) -> some View {
+        HStack(spacing: 6) {
+            RoundedRectangle(cornerRadius: 2).fill(fill)
+                .overlay(RoundedRectangle(cornerRadius: 2).stroke(stroke, lineWidth: 1.5))
+                .frame(width: 14, height: 9)
+            Text(title)
+        }
     }
 }
 
@@ -85,21 +187,25 @@ private struct SpectrumVertex: Identifiable {
 private struct SpectrumChart: View {
     let band: Band
     let networks: [ScannedNetwork]
+    let mine: ScannedNetwork?
+    let overlapping: [ScannedNetwork]
+    let overlapIsWeak: Bool
     let inactiveIDs: Set<ScannedNetwork.ID>
     @Binding var hoveredID: ScannedNetwork.ID?
 
     private let noiseFloor: Double = -100
 
+    private var neighbors: [ScannedNetwork] { networks.filter { $0.id != mine?.id } }
+
     var body: some View {
-        GeometryReader { geo in chart(labelled: labelledIDs(networks, band: band, plotSize: geo.size)) }
+        GeometryReader { geo in chart(labelled: labelledIDs(networks, band: band, plotSize: geo.size, ceiling: -30)) }
     }
 
     private func chart(labelled topIDs: Set<ScannedNetwork.ID>) -> some View {
         // Hovered network last so it draws on top.
-        let ordered = networks.filter { $0.id != hoveredID } + networks.filter { $0.id == hoveredID }
+        let ordered = neighbors.filter { $0.id != hoveredID } + neighbors.filter { $0.id == hoveredID }
         return Chart {
             ForEach(ordered) { network in
-                let color = Theme.networkColor(for: network)
                 let isHovered = network.id == hoveredID
                 let dimmed = hoveredID != nil && !isHovered
                 ForEach(trapezoidPoints(for: network)) { pt in
@@ -109,17 +215,15 @@ private struct SpectrumChart: View {
                         yEnd: .value("RSSI", pt.rssi),
                         series: .value("AP", network.id)
                     )
-                    .foregroundStyle(color.opacity(isHovered ? 0.30 : dimmed ? 0.04 : 0.16))
-                    .interpolationMethod(.monotone)
+                    .foregroundStyle(Theme.neighborFill.opacity(isHovered ? 0.95 : dimmed ? 0.2 : 0.6))
 
                     LineMark(
                         x: .value("Channel", pt.channel),
                         y: .value("RSSI", pt.rssi),
                         series: .value("AP", network.id)
                     )
-                    .foregroundStyle(dimmed ? color.opacity(0.3) : color)
-                    .lineStyle(StrokeStyle(lineWidth: isHovered ? 3 : 2, dash: inactiveIDs.contains(network.id) ? [4, 3] : []))
-                    .interpolationMethod(.monotone)
+                    .foregroundStyle(dimmed ? Theme.neighborStroke.opacity(0.4) : Theme.neighborStroke)
+                    .lineStyle(StrokeStyle(lineWidth: isHovered ? 2 : 1, dash: inactiveIDs.contains(network.id) ? [4, 3] : []))
                 }
 
                 // Peak SSID annotation above the center channel: top 5 by default, only the hovered one on hover
@@ -131,11 +235,62 @@ private struct SpectrumChart: View {
                     .opacity(0)
                     .annotation(position: .top, spacing: 2) {
                         Text(network.ssid)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.primary)
+                            .font(.system(size: 11, weight: isHovered ? .semibold : .regular))
+                            .foregroundStyle(isHovered ? Theme.ink : Theme.secondaryInk)
                             .lineLimit(1)
                             .fixedSize()
                     }
+                }
+            }
+
+            if let mine {
+                ForEach(overlapping) { other in
+                    ForEach(overlapPoints(mine, other)) { pt in
+                        AreaMark(
+                            x: .value("Channel", pt.channel),
+                            yStart: .value("Floor", noiseFloor),
+                            yEnd: .value("RSSI", pt.rssi),
+                            series: .value("Overlap", "overlap-\(other.id)")
+                        )
+                        .foregroundStyle(Theme.overlap.opacity(0.3))
+                    }
+                }
+                ForEach(trapezoidPoints(for: mine)) { pt in
+                    AreaMark(
+                        x: .value("Channel", pt.channel),
+                        yStart: .value("Floor", noiseFloor),
+                        yEnd: .value("RSSI", pt.rssi),
+                        series: .value("AP", mine.id)
+                    )
+                    .foregroundStyle(Theme.accent.opacity(0.12))
+
+                    LineMark(
+                        x: .value("Channel", pt.channel),
+                        y: .value("RSSI", pt.rssi),
+                        series: .value("AP", mine.id)
+                    )
+                    .foregroundStyle(Theme.accent)
+                    .lineStyle(StrokeStyle(lineWidth: 2))
+                }
+                PointMark(x: .value("Channel", Double(mine.centerChannel)), y: .value("RSSI", Double(mine.rssi)))
+                    .opacity(0)
+                    .annotation(position: .top, spacing: 2) {
+                        Text("\(mine.ssid) \(mine.rssi) dBm")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(Theme.accent)
+                            .fixedSize()
+                    }
+                if let other = overlapping.first {
+                    PointMark(
+                        x: .value("Channel", min(mine.spectrumSpan.upperBound, other.spectrumSpan.upperBound)),
+                        y: .value("RSSI", Double(min(mine.rssi, other.rssi)))
+                    )
+                    .symbolSize(24)
+                    .foregroundStyle(Theme.overlap)
+                    .annotation(
+                        position: .topTrailing, spacing: 6,
+                        overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))
+                    ) { callout(for: other) }
                 }
             }
         }
@@ -154,34 +309,49 @@ private struct SpectrumChart: View {
         }
         .chartLegend(.hidden)
         .chartXScale(domain: band.xDomain)
-        .chartYScale(domain: -100 ... -20)
+        .chartYScale(domain: -100 ... -30)
         .chartXAxis {
             AxisMarks(values: band.ticks) { value in
-                AxisGridLine().foregroundStyle(Theme.border)
-                AxisTick().foregroundStyle(Theme.border)
                 AxisValueLabel {
                     if let ch = value.as(Int.self) { Text("\(ch)") }
                 }
             }
         }
         .chartYAxis {
-            AxisMarks(position: .leading, values: [-90, -70, -50, -30]) { value in
-                AxisGridLine().foregroundStyle(Theme.border)
+            AxisMarks(position: .leading, values: Array(stride(from: -100, through: -40, by: 10))) { value in
+                AxisGridLine().foregroundStyle(Theme.border.opacity(0.6))
                 AxisValueLabel {
                     if let dbm = value.as(Int.self) { Text("\(dbm)") }
                 }
             }
         }
+        .chartPlotStyle { $0.border(Theme.border, width: 1) }
+        .font(.system(size: 11))
+        .foregroundStyle(Theme.secondaryInk)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(band.rawValue) channel graph")
+        .accessibilityValue(mine.map { "Your network \($0.ssid) at \($0.rssi) dBm, \(overlapping.count) overlapping" } ?? "\(networks.count) networks")
     }
 
-    /// The curve whose top is closest above the cursor, among those spanning the cursor's channel.
+    private func callout(for other: ScannedNetwork) -> some View {
+        (Text(other.ssid).fontWeight(.semibold).foregroundStyle(Theme.ink)
+            + Text(" · \(other.rssi) dBm · \(overlapIsWeak ? "little effect" : "competes")").foregroundStyle(Theme.secondaryInk))
+            .font(.system(size: 12))
+            .fixedSize()
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.overlap.opacity(0.5), lineWidth: 1))
+    }
+
+    /// The neighbor whose top is closest above the cursor, among those spanning the cursor's channel.
     private func network(at location: CGPoint, proxy: ChartProxy, geo: GeometryProxy) -> ScannedNetwork.ID? {
         guard let plotFrame = proxy.plotFrame else { return nil }
         let origin = geo[plotFrame].origin
         guard let channel = proxy.value(atX: location.x - origin.x, as: Double.self),
               let dBm = proxy.value(atY: location.y - origin.y, as: Double.self)
         else { return nil }
-        return networks
+        return neighbors
             .filter { $0.spectrumSpan.contains(channel) && Double($0.rssi) >= dBm }
             .min { abs(Double($0.rssi) - dBm) < abs(Double($1.rssi) - dBm) }?
             .id
@@ -200,6 +370,24 @@ private struct SpectrumChart: View {
             SpectrumVertex(channel: center + shoulder, rssi: peak),
             SpectrumVertex(channel: span.upperBound, rssi: noiseFloor)
         ]
+    }
+
+    /// The lower of the two trapezoids across the channels they share.
+    private func overlapPoints(_ a: ScannedNetwork, _ b: ScannedNetwork) -> [SpectrumVertex] {
+        let pa = trapezoidPoints(for: a), pb = trapezoidPoints(for: b)
+        let lo = max(a.spectrumSpan.lowerBound, b.spectrumSpan.lowerBound)
+        let hi = min(a.spectrumSpan.upperBound, b.spectrumSpan.upperBound)
+        // shortcut: samples only at the vertices, so a crossing between two vertices is drawn as a straight line.
+        let xs = ([lo, hi] + (pa + pb).map(\.channel).filter { $0 > lo && $0 < hi }).sorted()
+        return xs.map { SpectrumVertex(channel: $0, rssi: min(level(pa, at: $0), level(pb, at: $0))) }
+    }
+
+    /// Linear interpolation over points sorted by channel.
+    private func level(_ points: [SpectrumVertex], at x: Double) -> Double {
+        for (p, q) in zip(points, points.dropFirst()) where x >= p.channel && x <= q.channel {
+            return q.channel == p.channel ? q.rssi : p.rssi + (q.rssi - p.rssi) * (x - p.channel) / (q.channel - p.channel)
+        }
+        return noiseFloor
     }
 }
 

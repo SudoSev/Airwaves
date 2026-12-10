@@ -2,16 +2,31 @@ import AppKit
 import SwiftUI
 
 enum Theme {
-    static let windowBackground = dynamic(0xFBFBFC, 0x0D1015)
-    static let cardBackground = dynamic(0xFFFFFF, 0x141820)
-    static let border = dynamic(0xE2E4E9, 0x262C36)
+    static let windowBackground = dynamic(0xF3F6FA, 0x0E1621)
+    static let cardBackground = dynamic(0xFFFFFF, 0x162231)
+    static let border = dynamic(0xCBD6E2, 0x26364A)
+    static let ink = dynamic(0x10243A, 0xE6EEF8)
+    static let secondaryInk = dynamic(0x4A6178, 0x9FB2C8)
+    static let accent = dynamic(0x2B73C9, 0x5AA9F0)
+    static let sidebarBackground = dynamic(0xE6EEF8, 0x101B28)
     static let warning = dynamic(0xB45309, 0xFBBF24)
-    static let bannerBackground = dynamic(0xFEF3C7, 0xFBBF24, darkAlpha: 0.18)
+
+    static let sky = Gradient(stops: [
+        .init(color: dynamic(0x5AA9F0, 0x2A6FB8), location: 0),
+        .init(color: dynamic(0x2B73C9, 0x1E5596), location: 0.08),
+        .init(color: dynamic(0x2766BC, 0x173F73), location: 1),
+    ])
+
+    static let neighborFill = dynamic(0xC9D7E8, 0x2A3B50)
+    static let neighborStroke = dynamic(0x8FA6C1, 0x5C7592)
+    static let overlap = Color(red: 0xB0 / 255, green: 0x7A / 255, blue: 0x1F / 255)
 
     static func signalColor(for rssi: Int) -> Color {
-        if rssi >= -60 { return dynamic(0x15803D, 0x34D399) }
-        if rssi >= -75 { return dynamic(0xB45309, 0xFBBF24) }
-        return dynamic(0xB91C1C, 0xF87171)
+        switch SignalTier(rssi: rssi) {
+        case .good: dynamic(0x276F44, 0x34D399)
+        case .fair: dynamic(0x8F6212, 0xFBBF24)
+        case .weak: dynamic(0xB0453A, 0xF87171)
+        }
     }
 
     static func signalBars(for rssi: Int) -> Int {
@@ -44,17 +59,17 @@ enum Theme {
         return dynamic(paletteLight[index], paletteDark[index])
     }
 
-    private static func dynamic(_ light: UInt32, _ dark: UInt32, darkAlpha: CGFloat = 1) -> Color {
-        func rgb(_ hex: UInt32, alpha: CGFloat = 1) -> NSColor {
+    private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
+        func rgb(_ hex: UInt32) -> NSColor {
             NSColor(
                 srgbRed: CGFloat((hex >> 16) & 0xFF) / 255,
                 green: CGFloat((hex >> 8) & 0xFF) / 255,
                 blue: CGFloat(hex & 0xFF) / 255,
-                alpha: alpha
+                alpha: 1
             )
         }
         return Color(nsColor: NSColor(name: nil) {
-            $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? rgb(dark, alpha: darkAlpha) : rgb(light)
+            $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? rgb(dark) : rgb(light)
         })
     }
 }

@@ -27,8 +27,8 @@ struct WiFiAnalyzerView: View {
     @State private var sortOrder = [KeyPathComparator(\TrackedNetwork.network.rssi, order: .reverse)]
     @AppStorage(WiFiSettings.scanIntervalKey) private var scanInterval = WiFiSettings.defaultScanInterval
 
-    /// Graphs show one band at a time, so "All" falls back to 2.4 GHz outside the list.
-    var graphBand: Band { selectedBand ?? .ghz2_4 }
+    /// Graphs show one band at a time, so "All" falls back to the connected band (else 2.4 GHz) outside the list.
+    var graphBand: Band { selectedBand ?? health.connected?.network.band ?? .ghz2_4 }
 
     var filteredNetworks: [TrackedNetwork] {
         TrackedNetwork.filter(scanner.trackedNetworks, band: viewMode == .list ? selectedBand : graphBand, search: search)
@@ -40,30 +40,29 @@ struct WiFiAnalyzerView: View {
         filteredNetworks.filter { scanner.isShownInGraphs($0.id) }
     }
 
+    var health: WiFiHealth { WiFiHealth(tracked: scanner.trackedNetworks) }
+
     var body: some View {
         VStack(spacing: 0) {
-            // Permission warning banner if SSIDs are hidden
-            if !locationManager.isAuthorized {
-                HStack(spacing: 10) {
-                    Image(systemName: "location.slash.fill")
-                        .foregroundStyle(Theme.warning)
-                    Text("Location access is off, so macOS hides network names.")
-                    Spacer()
-                    Button("Allow Location") { locationManager.requestPermission() }
-                }
-                .padding(12)
-                .background(Theme.bannerBackground, in: RoundedRectangle(cornerRadius: 10))
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
-            }
+            SkyHeaderView(
+                health: health,
+                // macOS can report access as granted yet still withhold every name (seen after re-signing the app).
+                isLocationAuthorized: locationManager.isAuthorized
+                    && !(!scanner.tracked.isEmpty && scanner.trackedNetworks.allSatisfy(\.network.isHidden)),
+                now: scanner.lastScanDate ?? .now,
+                requestLocation: locationManager.requestPermission
+            )
 
-            // Main View Switcher
             switch viewMode {
             case .list:
                 NetworkTableView(scanner: scanner, networks: filteredNetworks, sortOrder: $sortOrder)
+                    .padding(.horizontal, 28)
+                    .padding(.vertical, 16)
             case .channels:
                 ChannelGraphView(
                     networks: graphNetworks.map(\.network),
+                    allNetworks: scanner.trackedNetworks.filter { $0.isActive && !$0.network.isHidden }.map(\.network),
+                    health: health,
                     selectedBand: graphBand,
                     inactiveIDs: Set(graphNetworks.filter { !$0.isActive }.map(\.id))
                 )
@@ -141,8 +140,8 @@ struct WiFiAnalyzerView: View {
             Spacer()
         }
         .font(.system(size: 12))
-        .foregroundStyle(.secondary)
-        .padding(.horizontal, 16)
+        .foregroundStyle(Theme.secondaryInk)
+        .padding(.horizontal, 28)
         .padding(.vertical, 8)
         .background(Theme.cardBackground)
         .overlay(alignment: .top) { Rectangle().fill(Theme.border).frame(height: 1) }

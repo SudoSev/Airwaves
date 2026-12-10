@@ -39,6 +39,8 @@ struct RootView: View {
                 Label(item.title, systemImage: item.symbol).tag(item)
             }
             .listStyle(.sidebar)
+            .scrollContentBackground(.hidden)
+            .background(Theme.sidebarBackground)
             .navigationSplitViewColumnWidth(min: 190, ideal: 210)
         } detail: {
             switch selection {
@@ -48,6 +50,7 @@ struct RootView: View {
             case .speed: SpeedTestView(model: speedTest)
             }
         }
+        .tint(Theme.accent)
         // Only prompt on first launch; requestPermission() opens System Settings when denied.
         .task {
             if locationManager.authorizationStatus == .notDetermined { locationManager.requestPermission() }
