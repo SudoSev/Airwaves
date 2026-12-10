@@ -67,9 +67,8 @@ struct WiFiAnalyzerView: View {
                 }
             } trailing: {
                 if viewMode == .list {
-                    Toggle("More details", systemImage: "list.bullet.rectangle", isOn: $moreDetails)
+                    Toggle("More details", isOn: $moreDetails)
                         .toggleStyle(.button)
-                        .labelStyle(.iconOnly)
                         .help("Show every column")
                 }
                 Button("Export CSV", systemImage: "square.and.arrow.up", action: exportCSV)
