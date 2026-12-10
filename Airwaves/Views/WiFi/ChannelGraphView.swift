@@ -71,7 +71,7 @@ struct ChannelGraphView: View {
 
     private var claimHeadline: String {
         if health.connected == nil { return health.headline }
-        return mine == nil ? "Your network is on \(health.connected?.network.band.rawValue ?? "").": health.overlapHeadline
+        return mine == nil ? "You're connected to a \(health.connected?.network.band.rawValue ?? "") network." : health.overlapHeadline
     }
 
     private var claimSentence: String? {
