@@ -223,7 +223,7 @@ private struct SpectrumChart: View {
                     .lineStyle(StrokeStyle(lineWidth: isHovered ? 2.5 : 1.5, dash: inactiveIDs.contains(network.id) ? [4, 3] : []))
                 }
 
-                // Peak SSID annotation above the center channel: top 5 by default, only the hovered one on hover
+                // Peak SSID annotation above the center channel: top 12 by default, only the hovered one on hover
                 if hoveredID == nil ? topIDs.contains(network.id) : isHovered {
                     PointMark(
                         x: .value("Channel", Double(network.centerChannel)),
@@ -233,7 +233,7 @@ private struct SpectrumChart: View {
                     .annotation(position: .top, spacing: 2) {
                         Text(network.ssid)
                             .font(.system(size: 11, weight: isHovered ? .semibold : .regular))
-                            .foregroundStyle(isHovered ? Theme.ink : Theme.secondaryInk)
+                            .foregroundStyle(Theme.ink)
                             .lineLimit(1)
                             .fixedSize()
                     }
@@ -402,7 +402,7 @@ func labelledIDs(_ networks: [ScannedNetwork], band: Band, plotSize: CGSize, flo
         if placed.contains(where: { $0.intersects(box) }) { continue }
         placed.append(box)
         ids.insert(n.id)
-        if ids.count == 5 { break }
+        if ids.count == 12 { break }
     }
     return ids
 }
