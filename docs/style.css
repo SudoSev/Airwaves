@@ -10,7 +10,7 @@
   --bg: #0b1120;
   --bg-raised: #111a2e;
   --ink: #eaf0fa;
-  --ink-soft: #a9b6ce;
+  --ink-soft: #c5cfe2;
   --line: #22304b;
   --blue: #3b82f6;
   --orange: #ff8a3d;
@@ -126,7 +126,7 @@ section { padding-block: clamp(4rem, 10vw, 8rem) 0; }
 .scale b { color: var(--ink); font-variant-numeric: tabular-nums; margin-right: 0.35rem; }
 
 /* Router fixes */
-.fixes h2 { margin-bottom: 1rem; }
+.fixes h2 { margin-bottom: 1rem; max-width: none; }
 .fix {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
@@ -171,6 +171,38 @@ section { padding-block: clamp(4rem, 10vw, 8rem) 0; }
 .steps { margin: 1rem 0 0; padding-left: 1.25rem; max-width: 40rem; color: var(--ink-soft); display: grid; gap: 0.75rem; }
 .steps li::marker { color: var(--orange); font-weight: 700; }
 
+/* How-to page */
+.nav nav a[aria-current="page"] { color: var(--ink); }
+.brands { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+.brands a {
+  padding: 0.5rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  text-decoration: none;
+  font-weight: 600;
+  transition: border-color 0.2s, background 0.2s;
+}
+.brands a:hover { border-color: var(--orange); background: var(--bg-raised); }
+.before ul, .notes { display: grid; gap: 0.6rem; margin: 1.25rem 0 0; padding-left: 1.25rem; max-width: 44rem; color: var(--ink-soft); }
+.before b, .router b, .other b { color: var(--ink); font-weight: 600; }
+.router {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 1.5rem clamp(2rem, 6vw, 6rem);
+  margin-top: clamp(3rem, 6vw, 5rem);
+  padding-block: 3rem;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 1.5rem;
+}
+.router + .router { margin-top: 0; }
+.router-head { align-self: start; position: sticky; top: 1.5rem; }
+.router-head .link { margin-top: 1rem; }
+.router .steps { margin-top: 0; }
+.notes { margin-top: 1.75rem; }
+.notes li::marker { color: var(--line); }
+.other p { margin-top: 1.25rem; max-width: 44rem; color: var(--ink-soft); }
+.foot p:first-child { max-width: 40rem; }
+
 /* Footer */
 .foot {
   display: flex;
@@ -189,6 +221,8 @@ section { padding-block: clamp(4rem, 10vw, 8rem) 0; }
   .fix { grid-template-columns: 1fr; }
   .fix svg { max-width: 360px; }
   .extras ul { grid-template-columns: 1fr; }
+  .router { grid-template-columns: 1fr; }
+  .router-head { position: static; }
   /* Neighbor names get too small to read once the graph shrinks; keep only "You". */
   .net:not(.you) text { display: none; }
   /* Crop to channels 4 to 11 so the hop stays big enough to read. */

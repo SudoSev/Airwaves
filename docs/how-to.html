@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Change your Wi-Fi channel: Airwaves how-to</title>
+  <meta name="description" content="Plain steps for changing the Wi-Fi channel on TP-Link, ASUS, Netgear and Linksys routers.">
+  <meta name="theme-color" content="#0b1120">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="nav wrap">
+    <a class="brand" href="index.html" aria-label="Airwaves home">
+      <img src="favicon.svg" alt="" width="32" height="32">
+      <span>Airwaves</span>
+    </a>
+    <nav aria-label="Main">
+      <a href="index.html#fixes">What it does</a>
+      <a href="how-to.html" aria-current="page">How-to</a>
+      <a href="index.html#privacy">Privacy</a>
+      <a href="https://github.com/OWNER/REPO">GitHub</a>
+      <a class="btn btn-small" href="index.html#download">Download</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero wrap">
+      <h1>Change your Wi-Fi channel.</h1>
+      <p class="lede">Airwaves shows you the quiet channel. Here is how to tell your router to use it.</p>
+      <nav class="brands" aria-label="Router brands">
+        <a href="#tp-link">TP-Link</a>
+        <a href="#asus">ASUS</a>
+        <a href="#netgear">Netgear</a>
+        <a href="#linksys">Linksys</a>
+      </nav>
+    </section>
+
+    <section class="before wrap">
+      <h2>Before you start</h2>
+      <ul>
+        <li>Open the <b>Channels</b> view in Airwaves, pick a band and find the channel with the fewest neighbors.</li>
+        <li>On 2.4 GHz, stick to channel <b>1</b>, <b>6</b> or <b>11</b>. They are the only ones that don't overlap.</li>
+        <li>Find your router's admin password. It is the one you created at setup, or it is printed on a sticker on the router.</li>
+        <li>Saving the change drops your Wi-Fi for a moment. Every device reconnects on its own.</li>
+      </ul>
+    </section>
+
+    <section id="tp-link" class="router wrap">
+      <div class="router-head">
+        <h2>TP-Link</h2>
+        <a class="link" href="https://www.tp-link.com/en/support/faq/2292/">TP-Link's official guide</a>
+      </div>
+      <div>
+      <ol class="steps">
+        <li>On a device connected to your router, open <b>tplinkwifi.net</b> in a browser.</li>
+        <li>Log in with your router's admin password.</li>
+        <li>Go to <b>Advanced</b> › <b>Wireless</b> › <b>Wireless Settings</b>.</li>
+        <li>Choose the band, then set <b>Channel</b> to the one you picked.</li>
+        <li>Click <b>Save</b>. If you're on Wi-Fi, reconnect when it drops.</li>
+      </ol>
+      <ul class="notes">
+        <li>No channel setting for each band? Turn off <b>Smart Connect</b> first. It combines the bands into one network.</li>
+        <li>On the newest models, look under <b>Wi-Fi</b> › <b>Main Network</b> › <b>Advanced Settings</b>.</li>
+        <li>In the Tether app: <b>More</b> › <b>Wi-Fi Settings</b> › your network › <b>Advanced Settings</b> › <b>Channel</b>.</li>
+        <li>Deco mesh: only some models allow a manual channel, in the Deco app under <b>More</b> › <b>Wi-Fi Settings</b>.</li>
+      </ul>
+      </div>
+    </section>
+
+    <section id="asus" class="router wrap">
+      <div class="router-head">
+        <h2>ASUS</h2>
+        <a class="link" href="https://www.asus.com/us/support/FAQ/1011432">ASUS's official guide</a>
+      </div>
+      <div>
+      <ol class="steps">
+        <li>On a device connected to your router, open <b>asusrouter.com</b> in a browser.</li>
+        <li>Log in with your router's username and password.</li>
+        <li>Go to <b>Wireless</b> › <b>General</b>.</li>
+        <li>Choose the band, then set <b>Control Channel</b> to the one you picked. On 5 GHz, first untick <b>Auto select channel including DFS channels</b>.</li>
+        <li>Click <b>Apply</b>.</li>
+      </ol>
+      <ul class="notes">
+        <li>Use the web page. The ASUS Router app can't change the channel.</li>
+        <li>Seeing one network for all bands? That is <b>Smart Connect</b>. Older firmware has an on/off switch on the same page. Newer firmware splits bands under <b>Network</b>.</li>
+        <li>Can't reach asusrouter.com? Try <b>192.168.50.1</b>.</li>
+      </ul>
+      </div>
+    </section>
+
+    <section id="netgear" class="router wrap">
+      <div class="router-head">
+        <h2>Netgear</h2>
+        <a class="link" href="https://kb.netgear.com/23783/How-do-I-change-the-wireless-channel-on-my-NETGEAR-router">Netgear's official guide</a>
+      </div>
+      <div>
+      <ol class="steps">
+        <li>On a device connected to your router, open <b>routerlogin.net</b> in a browser.</li>
+        <li>Log in as <b>admin</b> with your router password. Both are case-sensitive.</li>
+        <li>On the <b>Basic</b> home page, select <b>Wireless</b>. Newer models call it <b>Wireless Setup</b>.</li>
+        <li>Scroll to the band you want and pick a number from the <b>Channel</b> menu.</li>
+        <li>Click <b>Apply</b>.</li>
+      </ol>
+      <ul class="notes">
+        <li>Use the web page. The Nighthawk app's WiFi Analytics can help you spot a clear channel first.</li>
+        <li>Have a Wi-Fi extender? Set it to the same channel as the router.</li>
+        <li>On 6 GHz, Netgear recommends its preferred (PSC) channels so devices can find the network.</li>
+      </ul>
+      </div>
+    </section>
+
+    <section id="linksys" class="router wrap">
+      <div class="router-head">
+        <h2>Linksys</h2>
+        <a class="link" href="https://support.linksys.com/kb/article/264">Linksys's official guide</a>
+      </div>
+      <div>
+      <ol class="steps">
+        <li>On a device connected to your router, open <b>myrouter.info</b> in a browser.</li>
+        <li>Log in with your router's admin password.</li>
+        <li>Open <b>Wi-Fi Settings</b>, then the <b>Wireless</b> tab, then click <b>Show more</b> to see each band.</li>
+        <li>Set <b>Channel</b> for the band you want.</li>
+        <li>Click <b>Apply</b>, then <b>OK</b>.</li>
+      </ol>
+      <ul class="notes">
+        <li>Newer models: click the <b>CA</b> link at the bottom right of the page, then <b>Wi-Fi Settings</b>.</li>
+        <li>The Linksys app and Velop mesh use <b>Channel Finder</b> instead: <b>Wi-Fi Settings</b> › <b>Advanced Wi-Fi Settings</b> › <b>Channel Finder</b>. It picks the least busy channel for you.</li>
+        <li>Can't reach myrouter.info? Try <b>192.168.1.1</b>.</li>
+      </ul>
+      </div>
+    </section>
+
+    <section class="other wrap">
+      <h2>Another brand?</h2>
+      <p>Most routers follow the same pattern. Open the router's settings page or app, look for <b>Wireless</b> or <b>Wi-Fi</b> settings, switch <b>Channel</b> from Auto to a number, and save. Some mesh systems, like eero and Google Nest Wifi, choose channels for you and have no manual setting.</p>
+      <p>Things got worse? Set the channel back to <b>Auto</b>. Then scan again in Airwaves to see how your network compares.</p>
+    </section>
+  </main>
+
+  <footer class="foot wrap">
+    <p>Steps checked against each maker's support pages in December 2026. Menus vary by model and firmware. Airwaves is not affiliated with TP-Link, ASUS, Netgear or Linksys.</p>
+    <p><a href="https://github.com/OWNER/REPO">Source on GitHub</a> · MIT License</p>
+  </footer>
+</body>
+</html>
