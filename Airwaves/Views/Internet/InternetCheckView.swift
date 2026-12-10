@@ -1,42 +1,5 @@
 import SwiftUI
 
-@MainActor @Observable
-final class InternetCheckModel {
-    private(set) var results: [StepID: StepResult] = [:]
-    private(set) var isRunning = false
-    private(set) var checkedAt: Date?
-
-    private struct Record: Codable {
-        let date: Date
-        let results: [StepResult]
-    }
-    private static let file = "internet-checks.json"
-    private static let limit = 20
-
-    init() {
-        let saved: [Record] = ResultStore.load(Self.file)
-        guard let latest = saved.first else { return }
-        results = Dictionary(uniqueKeysWithValues: latest.results.map { ($0.id, $0) })
-        checkedAt = latest.date
-    }
-
-    var verdict: InternetVerdict? {
-        isRunning || checkedAt == nil ? nil : InternetVerdict(steps: StepID.allCases.compactMap { results[$0] })
-    }
-
-    func run() async {
-        guard !isRunning else { return }
-        isRunning = true
-        results = [:]
-        let final = await InternetCheckRunner.run { self.results[$0.id] = $0 }
-        results = Dictionary(uniqueKeysWithValues: final.map { ($0.id, $0) })
-        checkedAt = .now
-        isRunning = false
-        let history: [Record] = ResultStore.load(Self.file)
-        ResultStore.save(Array(([Record(date: .now, results: final)] + history).prefix(Self.limit)), to: Self.file)
-    }
-}
-
 struct InternetCheckView: View {
     let model: InternetCheckModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -58,17 +21,17 @@ struct InternetCheckView: View {
     }
 
     private var reportMenu: some View {
-        let report = model.verdict.flatMap { verdict in
-            model.checkedAt.map {
-                ProviderReport.text(date: $0, verdict: verdict, steps: Array(model.results.values), speedTests: SpeedTestHistory.load())
-            }
-        }
-        return Menu("Create Report") {
+        Menu("Create Report") {
             Button("Save as PDF...") { report.map(ProviderReport.savePDF) }
             Button("Copy as Text") { report.map(ProviderReport.copy) }
         }
         .fixedSize()
-        .disabled(report == nil)
+        .disabled(model.verdict == nil)
+    }
+
+    private var report: String? {
+        guard let verdict = model.verdict, let checkedAt = model.checkedAt else { return nil }
+        return ProviderReport.text(date: checkedAt, verdict: verdict, steps: Array(model.results.values), speedTests: SpeedTestHistory.load())
     }
 
     private var header: some View {

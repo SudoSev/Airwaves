@@ -20,6 +20,7 @@ final class WiFiScannerService {
     static let retention: TimeInterval = 15 * 60
     /// Newest first.
     private var saved: [Record]
+    private var lastSave = Date.distantPast
 
     /// Keeps records newer than the retention window.
     static func recent(_ records: [Record], now: Date) -> [Record] {
@@ -69,7 +70,11 @@ final class WiFiScannerService {
             let now = Date.now
             apply(networks, at: now)
             saved = Self.recent([Record(date: now, networks: networks)] + saved, now: now)
-            ResultStore.save(saved, to: Self.file)
+            // The file is several hundred KB, so write it at most once a minute.
+            if now.timeIntervalSince(lastSave) >= 60 {
+                ResultStore.save(saved, to: Self.file)
+                lastSave = now
+            }
         } catch {
             errorMessage = error.localizedDescription
         }

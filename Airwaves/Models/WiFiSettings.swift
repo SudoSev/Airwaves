@@ -7,7 +7,7 @@ enum WiFiSettings {
     static let historyKey = "wifiHistoryHours"
 
     static let defaultScanInterval = 10
-    static let defaultRemoveInactiveMinutes = 0
+    static let defaultRemoveInactiveMinutes = 60
     static let defaultHistoryHours = 12
 
     static let scanIntervals = [10, 30, 60]

@@ -68,20 +68,14 @@ enum SpeedTest {
 enum SpeedTestHistory {
     static let limit = 20
     private static let file = "speed-tests.json"
-    private static let legacyKey = "speedTestHistory"
 
     /// Newest first, capped at `limit`.
     static func trimmed(_ results: [SpeedTestResult]) -> [SpeedTestResult] {
         Array(results.sorted { $0.date > $1.date }.prefix(limit))
     }
 
-    static func load(_ defaults: UserDefaults = .standard) -> [SpeedTestResult] {
-        // One-time move from the old UserDefaults storage.
-        if let data = defaults.data(forKey: legacyKey) {
-            if let old = try? JSONDecoder().decode([SpeedTestResult].self, from: data) { save(old) }
-            defaults.removeObject(forKey: legacyKey)
-        }
-        return trimmed(ResultStore.load(file))
+    static func load() -> [SpeedTestResult] {
+        trimmed(ResultStore.load(file))
     }
 
     static func save(_ results: [SpeedTestResult]) {

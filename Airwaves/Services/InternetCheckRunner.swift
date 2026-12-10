@@ -93,6 +93,7 @@ enum InternetCheckRunner {
         config.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
         config.timeoutIntervalForRequest = 5
         let session = URLSession(configuration: config)
+        defer { session.finishTasksAndInvalidate() }
         let portal = (StepStatus.warn, "Sign-in page may be required (captive portal)")
         do {
             let (data, _) = try await session.data(from: URL(string: "https://www.apple.com/library/test/success.html")!)
