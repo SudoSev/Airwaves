@@ -67,11 +67,7 @@ struct SpeedTestView: View {
             } else {
                 ScrollView {
                     if !model.history.isEmpty {
-                        historySection
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(16)
-                            .panelBackground()
-                            .padding(20)
+                        historySection.padding(20)
                     }
                 }
             }
@@ -196,13 +192,15 @@ struct SpeedTestView: View {
     }
 
     private var historySection: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
+            // Actions sit above the panel, never inside the results.
             HStack {
                 Text("History").font(.headline)
                 Spacer()
                 Button("Clear History", action: model.clearHistory)
             }
-            ForEach(model.history) { result in
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(model.history) { result in
                 HStack {
                     Text(result.date.formatted(date: .abbreviated, time: .shortened))
                     Spacer()
@@ -211,7 +209,11 @@ struct SpeedTestView: View {
                 }
                 .font(.callout)
                 .accessibilityElement(children: .combine)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .panelBackground()
         }
     }
 }
