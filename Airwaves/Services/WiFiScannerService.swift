@@ -7,6 +7,7 @@ final class WiFiScannerService {
     private(set) var networks: [ScannedNetwork] = []
     private(set) var isScanning = false
     private(set) var errorMessage: String?
+    private(set) var lastScanDate: Date?
 
     func scan() async {
         guard !isScanning else { return }
@@ -23,6 +24,7 @@ final class WiFiScannerService {
                 let raw = try interface.scanForNetworks(withName: nil, includeHidden: true)
                 return ScannedNetwork.assigningUniqueIDs(raw.compactMap(ScannedNetwork.init(network:)))
             }.value
+            lastScanDate = .now
         } catch {
             errorMessage = error.localizedDescription
         }
