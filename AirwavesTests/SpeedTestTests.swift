@@ -35,7 +35,7 @@ struct SpeedTestTests {
     @Test func formatsMbps() {
         #expect(SpeedTest.formatMbps(245_300_000) == "245.3")
         #expect(SpeedTest.formatMbps(18_749_999) == "18.7")
-        #expect(SpeedTest.formatMbps(nil) == "–")
+        #expect(SpeedTest.formatMbps(nil) == "—")
     }
 
     @Test func historyKeepsNewest20() {

@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 struct LANScanView: View {
-    private let model = LANScanModel.shared
+    let model: LANScanModel
     @State private var sortOrder = [KeyPathComparator(\LANDevice.ipSortKey)]
     @State private var selection = Set<LANDevice.ID>()
     @State private var search = ""
@@ -34,8 +34,8 @@ struct LANScanView: View {
         }
         .background(Theme.windowBackground)
         .searchable(text: $search, prompt: "Search devices")
-        .task {
-            if model.lastScan == nil && model.phase == .idle { model.scan() }
+        .onAppear {
+            if !model.hasScanned { model.scan() }
         }
     }
 
@@ -74,7 +74,7 @@ struct LANScanView: View {
     private func field(_ label: String, _ value: String?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label).font(.system(size: 12)).foregroundStyle(.secondary)
-            Text(value ?? "-").font(.system(size: 15, design: .monospaced)).textSelection(.enabled)
+            Text(value ?? "—").font(.system(size: 15, design: .monospaced)).textSelection(.enabled)
         }
     }
 
@@ -104,12 +104,12 @@ struct LANScanView: View {
             .width(min: 110, ideal: 130)
 
             TableColumn("MAC", value: \.mac) { device in
-                Text(device.mac.isEmpty ? "-" : device.mac).font(.system(size: 15, design: .monospaced)).cell()
+                Text(device.mac.isEmpty ? "—" : device.mac).font(.system(size: 15, design: .monospaced)).cell()
             }
             .width(min: 140, ideal: 160)
 
             TableColumn("Latency", value: \.latencySort) { device in
-                Text(device.latencyMs.map { String(format: "%.1f ms", $0) } ?? "-")
+                Text(device.latencyMs.map { String(format: "%.1f ms", $0) } ?? "—")
                     .font(.system(size: 15, design: .monospaced))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)

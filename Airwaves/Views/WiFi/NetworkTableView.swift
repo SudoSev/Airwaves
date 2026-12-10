@@ -47,7 +47,7 @@ struct NetworkTableView: View {
 
     @TableColumnBuilder<TrackedNetwork, KeyPathComparator<TrackedNetwork>>
     private var identityColumns: some TableColumnContent<TrackedNetwork, KeyPathComparator<TrackedNetwork>> {
-        TableColumn("Show", value: \.network.id) { row in
+        TableColumn("Show") { row in
             Toggle("Show in graphs", isOn: Binding(
                 get: { scanner.isShownInGraphs(row.id) },
                 set: { scanner.setShownInGraphs(row.id, $0) }
@@ -81,7 +81,7 @@ struct NetworkTableView: View {
         .width(min: 180, ideal: 260)
         .customizationID("network")
 
-        TableColumn("Graph", value: \.avgRSSI) { row in
+        TableColumn("Graph") { row in
             Sparkline(samples: row.samples, color: Theme.networkColor(for: row.network))
                 .frame(width: 60, height: 16)
                 .cell(row)

@@ -54,10 +54,13 @@ struct ScannedNetworkTests {
     }
 
     @Test func bandFilter() {
-        let all = [mock(band: .ghz2_4), mock(band: .ghz5), mock(band: .ghz6), mock(band: .ghz5)]
-        #expect(ScannedNetwork.filter(all, by: nil).count == 4)
-        #expect(ScannedNetwork.filter(all, by: .ghz5).count == 2)
-        #expect(ScannedNetwork.filter(all, by: .ghz6).map(\.band) == [.ghz6])
+        let all = [mock(band: .ghz2_4), mock(band: .ghz5), mock(band: .ghz6), mock(band: .ghz5)].map {
+            TrackedNetwork(network: $0, samples: [], firstSeen: .now, lastSeen: .now, isActive: true)
+        }
+        #expect(TrackedNetwork.filter(all, band: nil, search: "").count == 4)
+        #expect(TrackedNetwork.filter(all, band: .ghz5, search: "").count == 2)
+        #expect(TrackedNetwork.filter(all, band: .ghz6, search: "").map(\.network.band) == [.ghz6])
+        #expect(TrackedNetwork.filter(all, band: .ghz5, search: "nothing").isEmpty)
     }
 
     @Test func snr() {

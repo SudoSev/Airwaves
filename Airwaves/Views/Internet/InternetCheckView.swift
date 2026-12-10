@@ -22,7 +22,7 @@ final class InternetCheckModel {
 }
 
 struct InternetCheckView: View {
-    @State private var model = InternetCheckModel()
+    let model: InternetCheckModel
 
     var body: some View {
         ScrollView {
@@ -38,7 +38,10 @@ struct InternetCheckView: View {
             .frame(maxWidth: .infinity)
         }
         .background(Theme.windowBackground)
-        .task { await model.run() }
+        // Unstructured so leaving the tab does not cancel a running check.
+        .onAppear {
+            if model.checkedAt == nil && !model.isRunning { Task { await model.run() } }
+        }
     }
 
     private var verdictCard: some View {

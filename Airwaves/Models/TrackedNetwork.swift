@@ -16,6 +16,11 @@ struct TrackedNetwork: Identifiable, Hashable, Sendable {
 
     var id: String { network.id }
 
+    /// Band (nil = all) and search filtering used by the Wi-Fi table.
+    static func filter(_ networks: [TrackedNetwork], band: Band?, search: String) -> [TrackedNetwork] {
+        networks.filter { (band == nil || $0.network.band == band) && $0.network.matches(search: search) }
+    }
+
     // Samples can all be pruned for an inactive network; fall back to its last snapshot.
     var avgRSSI: Int {
         guard !samples.isEmpty else { return network.rssi }

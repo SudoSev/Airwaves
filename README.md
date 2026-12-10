@@ -1,15 +1,31 @@
 # Airwaves
 
-A free, native macOS Wi-Fi scanner. Finds 2.4, 5 and 6 GHz networks and shows them as a sortable list and a channel graph.
+A free, native macOS network toolkit with four tools: a Wi-Fi analyzer for 2.4, 5 and 6 GHz networks, a LAN scanner, an internet connectivity check and a speed test.
 
 ## Features
 
-- Band filter: All, 2.4, 5 or 6 GHz
-- Sortable table: SSID, band, channel, width, signal, noise, security
-- Channel graph showing each network's channel width
+**Wi-Fi Analyzer**
+- Band filter: All, 2.4, 5 or 6 GHz, plus search
+- Sortable table with customizable columns: SSID, band, channel, width, signal, noise, security and more
+- Signal history per network, with a signal-over-time chart
+- Channel graphs showing each network's channel width
+- Network details and CSV export
 - Auto-refresh every 10 s, with pause
+
+**LAN Scan**
+- Finds devices on your local subnet with IP, MAC, hostname and latency
+- Search, sort and copy IP or MAC addresses
+
+**Internet Check**
+- Tests your router, DNS and internet reach, then explains where a problem is
+
+**Speed Test**
+- Measures download, upload and responsiveness with Apple's built-in `networkQuality` tool and Apple's servers
+- Keeps a history of past results
+
+Everywhere:
 - No third-party dependencies
-- No data leaves your Mac
+- No data leaves your Mac, apart from the Internet Check and Speed Test traffic
 
 ## Screenshots
 
@@ -34,12 +50,15 @@ Builds are not notarized, so macOS Gatekeeper blocks them at first. Use one opti
 2. **Option B (Terminal):** run `xattr -cr /Applications/Airwaves.app`, then open the app normally.
 3. Allow Location Services when prompted. macOS hides Wi-Fi network names (SSIDs) from apps without Location permission. Airwaves never stores or sends your location.
 4. To enable it later: System Settings → Privacy & Security → Location Services → Airwaves.
+5. Allow Local Network access when macOS asks. LAN Scan needs it to find devices.
 
 ## Known limitations
 
 - macOS hides access point hardware addresses (BSSIDs) from apps like this one. Access points with identical names and channels appear as separate rows labelled #2, #3.
 - Noise is only reported for the channel you are connected to. Other rows show —.
 - 40 MHz networks on 2.4 GHz are drawn assuming the common secondary-channel direction.
+- Device and access-point vendor names are not shown yet.
+- LAN Scan covers at most one /24 subnet.
 
 ## Build from source
 

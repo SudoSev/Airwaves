@@ -21,8 +21,7 @@ struct WiFiAnalyzerView: View {
     @AppStorage(WiFiSettings.scanIntervalKey) private var scanInterval = WiFiSettings.defaultScanInterval
 
     var filteredNetworks: [TrackedNetwork] {
-        scanner.trackedNetworks
-            .filter { (selectedBand == nil || $0.network.band == selectedBand) && $0.network.matches(search: search) }
+        TrackedNetwork.filter(scanner.trackedNetworks, band: selectedBand, search: search)
             .sorted(using: sortOrder)
     }
 

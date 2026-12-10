@@ -28,6 +28,9 @@ struct RootView: View {
     // Owned here so scanning continues while another tool is shown.
     @State private var scanner = WiFiScannerService()
     @State private var locationManager = LocationPermissionManager()
+    @State private var lanScan = LANScanModel()
+    @State private var internetCheck = InternetCheckModel()
+    @State private var speedTest = SpeedTestModel()
     @AppStorage(WiFiSettings.scanIntervalKey) private var scanInterval = WiFiSettings.defaultScanInterval
 
     var body: some View {
@@ -40,9 +43,9 @@ struct RootView: View {
         } detail: {
             switch selection {
             case .wifi: WiFiAnalyzerView(scanner: scanner, locationManager: locationManager)
-            case .lan: LANScanView()
-            case .internet: InternetCheckView()
-            case .speed: SpeedTestView()
+            case .lan: LANScanView(model: lanScan)
+            case .internet: InternetCheckView(model: internetCheck)
+            case .speed: SpeedTestView(model: speedTest)
             }
         }
         // Only prompt on first launch; requestPermission() opens System Settings when denied.

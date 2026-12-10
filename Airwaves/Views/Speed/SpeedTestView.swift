@@ -38,7 +38,7 @@ final class SpeedTestModel {
 }
 
 struct SpeedTestView: View {
-    @State private var model = SpeedTestModel()
+    let model: SpeedTestModel
 
     var body: some View {
         ScrollView {

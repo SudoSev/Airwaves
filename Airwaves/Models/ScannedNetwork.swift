@@ -193,11 +193,6 @@ struct ScannedNetwork: Identifiable, Hashable, Sendable {
         }
     }
 
-    static func filter(_ networks: [ScannedNetwork], by band: Band?) -> [ScannedNetwork] {
-        guard let band else { return networks }
-        return networks.filter { $0.band == band }
-    }
-
     /// Sorts strongest first and suffixes repeated IDs (#2, #3...) so identical-looking APs stay separate rows.
     static func assigningUniqueIDs(_ networks: [ScannedNetwork]) -> [ScannedNetwork] {
         var counts: [String: Int] = [:]

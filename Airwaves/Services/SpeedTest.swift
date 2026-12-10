@@ -25,11 +25,11 @@ struct SpeedTestResult: Codable, Sendable, Equatable, Identifiable {
 
 enum SpeedTest {
     static func formatMbps(_ bitsPerSecond: Double?) -> String {
-        bitsPerSecond.map { String(format: "%.1f", $0 / 1_000_000) } ?? "–"
+        bitsPerSecond.map { String(format: "%.1f", $0 / 1_000_000) } ?? "—"
     }
 
     static func formatNumber(_ value: Double?, decimals: Int = 0) -> String {
-        value.map { String(format: "%.\(decimals)f", $0) } ?? "–"
+        value.map { String(format: "%.\(decimals)f", $0) } ?? "—"
     }
 
     /// nil when the output is empty, malformed, or carries no measurement (offline).
