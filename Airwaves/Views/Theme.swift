@@ -26,7 +26,7 @@ enum Theme {
     }
 
     static let go = dynamic(0x2E9E5B, 0x34D399)
-    static let stop = dynamic(0xB84A4F, 0xE5676F) // muted red, hue nudged toward crimson so it never reads orange
+    static let stop = dynamic(0xC0353D, 0xEF4B55) // red, kept off orange
     static let neighborFill = dynamic(0xC9D7E8, 0x2A3B50)
     static let neighborStroke = dynamic(0x8FA6C1, 0x5C7592)
     static let overlap = Color(red: 0xB0 / 255, green: 0x7A / 255, blue: 0x1F / 255)
