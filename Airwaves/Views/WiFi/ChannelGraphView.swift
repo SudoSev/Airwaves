@@ -232,7 +232,7 @@ struct SideList: View {
             Text("Strongest first")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.secondary)
-            ForEach(networks.sorted { $0.rssi > $1.rssi }) { network in
+            ForEach(networks.filter { !$0.isHidden }.sorted { $0.rssi > $1.rssi }) { network in
                 HStack(spacing: 8) {
                     RoundedRectangle(cornerRadius: 3)
                         .fill(Theme.networkColor(for: network))
@@ -240,7 +240,7 @@ struct SideList: View {
                     Text(network.ssid)
                         .lineLimit(1)
                     Spacer(minLength: 4)
-                    Text("\(network.rssi)")
+                    Text("\(network.rssi) dBm")
                         .font(.system(size: 13, weight: .semibold, design: .monospaced))
                         .monospacedDigit()
                         .foregroundStyle(Theme.signalColor(for: network.rssi))
