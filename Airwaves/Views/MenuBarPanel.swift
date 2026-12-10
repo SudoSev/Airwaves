@@ -14,6 +14,7 @@ extension WiFiHealth {
 struct MenuBarPanel: View {
     let health: WiFiHealth
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -26,6 +27,7 @@ struct MenuBarPanel: View {
             Divider()
             HStack {
                 Button("Open Airwaves") {
+                    dismiss()
                     openWindow(id: "main")
                     NSApp.activate(ignoringOtherApps: true)
                 }
