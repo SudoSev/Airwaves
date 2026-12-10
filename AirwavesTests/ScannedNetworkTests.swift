@@ -67,7 +67,7 @@ struct ScannedNetworkTests {
 
     @Test(arguments: [
         (Set<CWSecurity>([.wpa3Personal, .wpa2Personal]), "WPA3"),
-        (Set<CWSecurity>([.wpa3Transition]), "WPA3"),
+        (Set<CWSecurity>([.wpa2Personal, .wpa3Transition]), "WPA2"),
         (Set<CWSecurity>([.wpa2Enterprise, .wpaPersonal]), "WPA2"),
         (Set<CWSecurity>([.wpaEnterprise, .WEP]), "WPA"),
         (Set<CWSecurity>([.dynamicWEP]), "WEP"),

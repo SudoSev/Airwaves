@@ -78,7 +78,8 @@ struct ScannedNetwork: Identifiable, Hashable, Sendable {
     }
 
     static func securityLabel(supports: (CWSecurity) -> Bool) -> String {
-        if supports(.wpa3Personal) || supports(.wpa3Enterprise) || supports(.wpa3Transition) { return "WPA3" }
+        // CoreWLAN also reports .wpa3Transition for plain WPA2 networks, so it does not count as WPA3.
+        if supports(.wpa3Personal) || supports(.wpa3Enterprise) { return "WPA3" }
         if supports(.wpa2Personal) || supports(.wpa2Enterprise) { return "WPA2" }
         if supports(.wpaPersonal) || supports(.wpaEnterprise) { return "WPA" }
         if supports(.WEP) || supports(.dynamicWEP) { return "WEP" }
