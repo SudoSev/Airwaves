@@ -35,20 +35,19 @@ struct InternetCheckView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.windowBackground)
-        // Unstructured so leaving the tab does not cancel a running check.
-        .onAppear {
-            if model.checkedAt == nil && !model.isRunning { Task { await model.run() } }
-        }
     }
 
     private var header: some View {
         let verdict = model.verdict
         return SkyHeader(
             tier: verdict.map { $0.tone.tier },
-            headline: verdict?.title ?? "Checking your connection...",
-            sentence: verdict?.explanation ?? "Testing your router, internet and DNS."
+            headline: verdict?.title ?? (model.isRunning ? "Checking your connection..." : "Is your internet working?"),
+            sentence: verdict?.explanation ?? "Tests your router, internet and DNS."
         ) {
-            if let checkedAt = model.checkedAt, !model.isRunning {
+            // Unstructured Tasks so leaving the tab does not cancel a running check.
+            if model.checkedAt == nil && !model.isRunning {
+                Button("Start Check") { Task { await model.run() } }.buttonStyle(SkyButtonStyle())
+            } else if let checkedAt = model.checkedAt, !model.isRunning {
                 HStack(spacing: 12) {
                     Button("Run Again") { Task { await model.run() } }.buttonStyle(SkyButtonStyle())
                     Text("Checked \(Text(checkedAt, style: .relative)) ago").font(.system(size: 12))

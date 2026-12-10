@@ -6,7 +6,6 @@ final class LANScanModel {
     enum Phase { case idle, scanning, noNetwork }
 
     private(set) var phase = Phase.idle
-    private(set) var hasScanned = false
     private(set) var interface: String?
     private(set) var subnet: LANSubnet?
     private(set) var router: String?
@@ -18,7 +17,6 @@ final class LANScanModel {
 
     func scan() {
         task?.cancel()
-        hasScanned = true
         phase = .scanning
         probed = 0
         task = Task { await run() }

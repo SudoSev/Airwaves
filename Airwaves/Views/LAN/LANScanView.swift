@@ -37,9 +37,6 @@ struct LANScanView: View {
         }
         .background(Theme.windowBackground)
         .searchable(text: $search, prompt: "Search devices")
-        .onAppear {
-            if !model.hasScanned { model.scan() }
-        }
     }
 
     private var isScanning: Bool { model.phase == .scanning }
