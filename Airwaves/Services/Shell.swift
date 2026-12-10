@@ -8,7 +8,7 @@ enum Shell {
         process.arguments = arguments
         let out = Pipe()
         process.standardOutput = out
-        process.standardError = Pipe() // dropped; unread output is fine for the small stderr ping/arp produce
+        process.standardError = FileHandle.nullDevice // an unread pipe could fill and stall the child
 
         return try await withTaskCancellationHandler {
             try await Task.detached {
