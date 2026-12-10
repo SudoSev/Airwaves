@@ -10,11 +10,15 @@ struct InternetCheckView: View {
                 reportMenu
             }
             header
-            Text("Contacts your router, Cloudflare (1.1.1.1), Google (8.8.8.8) and Apple (apple.com). Nothing is stored or shared.")
-                .font(.system(size: 14))
-                .foregroundStyle(Theme.secondaryInk)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    if !model.history.isEmpty { historySection }
+                    Text("What to try").font(.system(size: 20, weight: .semibold)).padding(.top, model.history.isEmpty ? 0 : 10)
+                    tips
+                }
                 .padding(20)
-            Spacer(minLength: 0)
+            }
+            footer
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.windowBackground)
@@ -57,6 +61,115 @@ struct InternetCheckView: View {
             .padding(.horizontal, 20)
             .frame(maxHeight: .infinity)
         }
+    }
+
+    // Actions sit above the panels, never inside the results.
+    private var historySection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("History").font(.system(size: 20, weight: .semibold))
+                Spacer()
+                Button("Clear History", action: model.clearHistory).buttonStyle(.bordered).controlSize(.large)
+            }
+            HStack {
+                HStack(spacing: 6) {
+                    ForEach(model.history.reversed()) { record in // oldest to newest
+                        Circle().fill(color(for: record.verdict.tone)).frame(width: 16, height: 16)
+                            .help("\(record.verdict.title), \(record.date.formatted(date: .abbreviated, time: .shortened))")
+                    }
+                }
+                .accessibilityHidden(true)
+                Spacer()
+                HStack(spacing: 14) {
+                    legend("Online", .good)
+                    legend("Slow", .caution)
+                    legend("Problem", .bad)
+                }
+            }
+            historyTable
+        }
+    }
+
+    private func legend(_ title: String, _ tone: VerdictTone) -> some View {
+        HStack(spacing: 6) {
+            Circle().fill(color(for: tone)).frame(width: 9, height: 9)
+            Text(title)
+        }
+        .font(.system(size: 13))
+        .foregroundStyle(Theme.secondaryInk)
+    }
+
+    private var historyTable: some View {
+        Grid(horizontalSpacing: 16, verticalSpacing: 0) {
+            GridRow {
+                Text("Date")
+                Text("Result")
+                Text(StepID.router.title)
+                Text(StepID.internet.title)
+            }
+            .gridColumnAlignment(.leading)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(Theme.secondaryInk)
+            .padding(.vertical, 12)
+            ForEach(model.history) { record in
+                let steps = Dictionary(uniqueKeysWithValues: record.results.map { ($0.id, $0.detail) })
+                Divider().gridCellColumns(4)
+                GridRow {
+                    Text(record.date.formatted(date: .abbreviated, time: .shortened))
+                    HStack(spacing: 8) {
+                        Circle().fill(color(for: record.verdict.tone)).frame(width: 9, height: 9)
+                        Text(record.verdict.title)
+                    }
+                    Text(steps[.router] ?? "—")
+                    Text(steps[.internet] ?? "—")
+                }
+                .font(.system(size: 15))
+                .monospacedDigit()
+                .foregroundStyle(Theme.ink)
+                .lineLimit(1)
+                .padding(.vertical, 12)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .panelBackground()
+    }
+
+    private static let tips = [
+        ("Restart your router", "Unplug it for 30 seconds, plug it back in, then wait two minutes."),
+        ("Move closer to the router", "Walls and floors weaken Wi-Fi."),
+        ("Check the cables", "Make sure the cable between the modem and router is snug at both ends."),
+        ("Try another device", "If your phone is offline too, the problem is your network or provider, not this Mac."),
+        ("Contact your provider", "Use Create Report to share these results with their support team."),
+    ]
+
+    private var tips: some View {
+        HStack(alignment: .top, spacing: 12) {
+            ForEach(Array(Self.tips.enumerated()), id: \.offset) { index, tip in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("\(index + 1)").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.accent)
+                    Text(tip.0).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
+                    Text(tip.1).font(.system(size: 14)).foregroundStyle(Theme.secondaryInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .padding(14)
+                .panelBackground()
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    private var footer: some View {
+        Text("Airwaves contacted your router, Cloudflare, Google and Apple to run this check. Results stay on this Mac.")
+            .font(.system(size: 12))
+            .foregroundStyle(Theme.secondaryInk)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 28)
+            .padding(.vertical, 8)
+            .background(Theme.cardBackground)
+            .overlay(alignment: .top) { Rectangle().fill(Theme.border).frame(height: 1) }
     }
 
     private func row(_ id: StepID, _ result: StepResult?) -> some View {

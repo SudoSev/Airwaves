@@ -6,17 +6,20 @@ final class InternetCheckModel {
     private(set) var results: [StepID: StepResult] = [:]
     private(set) var isRunning = false
     private(set) var checkedAt: Date?
+    private(set) var history: [Record] = []
 
-    private struct Record: Codable {
+    struct Record: Codable, Identifiable {
         let date: Date
         let results: [StepResult]
+        var id: Date { date }
+        var verdict: InternetVerdict { InternetVerdict(steps: results) }
     }
     private static let file = "internet-checks.json"
     private static let limit = 20
 
     init() {
-        let saved: [Record] = ResultStore.load(Self.file)
-        guard let latest = saved.first else { return }
+        history = ResultStore.load(Self.file)
+        guard let latest = history.first else { return }
         results = Dictionary(uniqueKeysWithValues: latest.results.map { ($0.id, $0) })
         checkedAt = latest.date
     }
@@ -33,7 +36,12 @@ final class InternetCheckModel {
         results = Dictionary(uniqueKeysWithValues: final.map { ($0.id, $0) })
         checkedAt = .now
         isRunning = false
-        let history: [Record] = ResultStore.load(Self.file)
-        ResultStore.save(Array(([Record(date: .now, results: final)] + history).prefix(Self.limit)), to: Self.file)
+        history = Array(([Record(date: checkedAt ?? .now, results: final)] + history).prefix(Self.limit))
+        ResultStore.save(history, to: Self.file)
+    }
+
+    func clearHistory() {
+        history = []
+        ResultStore.save(history, to: Self.file)
     }
 }
