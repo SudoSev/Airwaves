@@ -56,12 +56,15 @@ struct WiFiHealth: Sendable {
         }
     }
 
+    /// Names the band up front: non-technical users may not read the toolbar's band picker.
     var overlapHeadline: String {
-        switch overlapping.count {
-        case 0: "Your channel is clear."
-        case 1: "One neighbor shares part of your channel."
+        let band = connected.map { "You're on \($0.network.band.rawValue), and " } ?? ""
+        let claim = switch overlapping.count {
+        case 0: "your channel is clear."
+        case 1: "one neighbor shares part of your channel."
         case let n: "\(n) neighbors share part of your channel."
         }
+        return band.isEmpty ? claim.prefix(1).uppercased() + claim.dropFirst() : band + claim
     }
 
     var strongestOverlap: ScannedNetwork? { overlapping.first }

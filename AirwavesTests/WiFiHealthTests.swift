@@ -36,16 +36,16 @@ struct WiFiHealthTests {
 
     @Test func overlapCounting() {
         let clear = WiFiHealth(tracked: [mine(), tracked(mock(bssid: "BB:00", ssid: "Far", channel: 149, width: 80))])
-        #expect(clear.overlapHeadline == "Your channel is clear." && clear.overlapSentence?.hasPrefix("You're on channel ") == true)
+        #expect(clear.overlapHeadline == "You're on 5 GHz, and your channel is clear." && clear.overlapSentence?.hasPrefix("You're on channel ") == true)
 
         let weak = tracked(mock(bssid: "BB:01", ssid: "Copper Lane 5G", rssi: -74, channel: 36))
         let one = WiFiHealth(tracked: [mine(), weak])
-        #expect(one.overlapHeadline == "One neighbor shares part of your channel.")
+        #expect(one.overlapHeadline == "You're on 5 GHz, and one neighbor shares part of your channel.")
         #expect(one.overlapSentence == "Copper Lane 5G is on channel 36 too, but at -74 dBm it is too weak to slow you down.")
 
         let strong = tracked(mock(bssid: "BB:02", ssid: "Maple Street", rssi: -55, channel: 44))
         let many = WiFiHealth(tracked: [mine(), weak, strong])
-        #expect(many.overlapHeadline == "2 neighbors share part of your channel.")
+        #expect(many.overlapHeadline == "You're on 5 GHz, and 2 neighbors share part of your channel.")
         #expect(many.strongestOverlap?.ssid == "Maple Street")
         #expect(many.overlapSentence == "Maple Street is on channel 44 too and strong enough to compete for airtime.")
     }
