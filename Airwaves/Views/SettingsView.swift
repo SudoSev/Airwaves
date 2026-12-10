@@ -6,6 +6,14 @@ enum Appearance: String, CaseIterable {
 
     var label: String { rawValue.capitalized }
 
+    var symbol: String {
+        switch self {
+        case .system: "circle.lefthalf.filled"
+        case .light: "sun.max"
+        case .dark: "moon"
+        }
+    }
+
     // Setting NSApp.appearance is more reliable than preferredColorScheme(nil) and also themes the Settings window.
     @MainActor func apply() {
         switch self {

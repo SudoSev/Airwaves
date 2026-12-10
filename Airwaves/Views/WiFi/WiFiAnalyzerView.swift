@@ -95,8 +95,8 @@ struct WiFiAnalyzerView: View {
                 Button {
                     scanner.isPaused.toggle()
                 } label: {
-                    Label(scanner.isPaused ? "Resume" : "Pause", systemImage: scanner.isPaused ? "play.fill" : "pause.fill")
-                        .labelStyle(.iconOnly)
+                    Image(systemName: scanner.isPaused ? "play.fill" : "pause.fill")
+                        .foregroundStyle(scanner.isPaused ? Theme.go : Theme.stop)
                 }
                 .accessibilityLabel(scanner.isPaused ? "Resume auto refresh" : "Pause auto refresh")
                 .help(scanner.isPaused ? "Resume auto refresh" : "Pause auto refresh")
@@ -108,7 +108,7 @@ struct WiFiAnalyzerView: View {
                         if scanner.isScanning {
                             ProgressView().controlSize(.small)
                         } else {
-                            Image(systemName: "arrow.clockwise")
+                            Image(systemName: "arrow.clockwise").foregroundStyle(Theme.go)
                         }
                         Text("Scan")
                     }

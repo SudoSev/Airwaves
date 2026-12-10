@@ -83,13 +83,11 @@ struct ChannelGraphView: View {
     private func row(_ network: ScannedNetwork) -> some View {
         let color = Theme.signalColor(for: network.rssi)
         return HStack(spacing: 0) {
+            Circle().fill(Theme.networkColor(for: network)).frame(width: 8, height: 8).padding(.trailing, 8) // matches its curve in the graph
             Text(network.ssid).lineLimit(1).foregroundStyle(Theme.ink)
             Spacer(minLength: 8)
             Text("Ch \(network.channelNumber)").foregroundStyle(Theme.secondaryInk).frame(width: 56, alignment: .leading)
-            HStack(spacing: 7) {
-                Circle().fill(color).frame(width: 6, height: 6)
-                Text("\(network.rssi)").fontWeight(.medium).foregroundStyle(color)
-            }
+            Text("\(network.rssi)").fontWeight(.medium).foregroundStyle(color)
             .frame(width: 62, alignment: .trailing)
         }
         .font(.system(size: 13))
@@ -156,7 +154,6 @@ private struct SpectrumPanel: View {
                 Text("Channel").foregroundStyle(Theme.secondaryInk)
                 Spacer()
                 legend("You", fill: Theme.accent.opacity(0.12), stroke: Theme.accent)
-                legend("Neighbors", fill: Theme.neighborFill.opacity(0.6), stroke: Theme.neighborStroke)
                 legend("Overlap", fill: Theme.overlap.opacity(0.3), stroke: Theme.overlap)
             }
             .font(.system(size: 11))
@@ -215,14 +212,14 @@ private struct SpectrumChart: View {
                         yEnd: .value("RSSI", pt.rssi),
                         series: .value("AP", network.id)
                     )
-                    .foregroundStyle(Theme.neighborFill.opacity(isHovered ? 0.95 : dimmed ? 0.2 : 0.6))
+                    .foregroundStyle(Theme.networkColor(for: network).opacity(isHovered ? 0.4 : dimmed ? 0.05 : 0.16))
 
                     LineMark(
                         x: .value("Channel", pt.channel),
                         y: .value("RSSI", pt.rssi),
                         series: .value("AP", network.id)
                     )
-                    .foregroundStyle(dimmed ? Theme.neighborStroke.opacity(0.4) : Theme.neighborStroke)
+                    .foregroundStyle(Theme.networkColor(for: network).opacity(dimmed ? 0.3 : 1))
                     .lineStyle(StrokeStyle(lineWidth: isHovered ? 2 : 1, dash: inactiveIDs.contains(network.id) ? [4, 3] : []))
                 }
 

@@ -25,6 +25,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
 
 struct RootView: View {
     @AppStorage("sidebarSelection") private var selection = SidebarItem.wifi
+    @AppStorage("appearance") private var appearance = Appearance.system
     // Owned here so scanning continues while another tool is shown.
     @State private var scanner = WiFiScannerService()
     @State private var locationManager = LocationPermissionManager()
@@ -39,6 +40,16 @@ struct RootView: View {
                 Label(item.title, systemImage: item.symbol).tag(item)
             }
             .listStyle(.sidebar)
+            .safeAreaInset(edge: .bottom) {
+                Picker("Appearance", selection: $appearance) {
+                    ForEach(Appearance.allCases, id: \.self) { mode in
+                        Image(systemName: mode.symbol).accessibilityLabel(mode.label).help(mode.label).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .padding(12)
+            }
             .scrollContentBackground(.hidden)
             .background(Theme.sidebarBackground)
             .navigationSplitViewColumnWidth(min: 190, ideal: 210)

@@ -10,6 +10,7 @@ struct AirwavesApp: App {
                 .onAppear { appearance.apply() }
                 .onChange(of: appearance) { appearance.apply() }
         }
+        .windowToolbarStyle(.unified)
         Settings {
             SettingsView()
         }
