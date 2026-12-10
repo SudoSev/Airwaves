@@ -14,6 +14,7 @@ struct ChannelGraphView: View {
             SideList(networks: networks, hoveredID: $hoveredID)
         }
         .padding(16)
+        .onChange(of: selectedBand) { hoveredID = nil } // a highlight from another band would dim every curve
     }
 }
 

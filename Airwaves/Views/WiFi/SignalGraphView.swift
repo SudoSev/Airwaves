@@ -37,6 +37,7 @@ struct SignalGraphView: View {
             }
             .padding(16)
         }
+        .onChange(of: selectedBand) { hoveredID = nil } // a highlight from another band would dim every line
     }
 
     private var chart: some View {
