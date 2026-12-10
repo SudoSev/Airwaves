@@ -18,6 +18,9 @@ enum Appearance: String, CaseIterable {
 
 struct SettingsView: View {
     @AppStorage("appearance") private var appearance = Appearance.system
+    @AppStorage(WiFiSettings.scanIntervalKey) private var scanInterval = WiFiSettings.defaultScanInterval
+    @AppStorage(WiFiSettings.removeInactiveKey) private var removeInactive = WiFiSettings.defaultRemoveInactiveMinutes
+    @AppStorage(WiFiSettings.historyKey) private var historyHours = WiFiSettings.defaultHistoryHours
 
     var body: some View {
         Form {
@@ -25,8 +28,20 @@ struct SettingsView: View {
                 ForEach(Appearance.allCases, id: \.self) { Text($0.label) }
             }
             .pickerStyle(.radioGroup)
+
+            Section("Wi-Fi") {
+                Picker("Scan every", selection: $scanInterval) {
+                    ForEach(WiFiSettings.scanIntervals, id: \.self) { Text("\($0) s").tag($0) }
+                }
+                Picker("Remove inactive networks after", selection: $removeInactive) {
+                    ForEach(WiFiSettings.removeInactiveOptions, id: \.self) { Text($0 == 0 ? "Never" : "\($0) min").tag($0) }
+                }
+                Picker("Keep signal history for", selection: $historyHours) {
+                    ForEach(WiFiSettings.historyOptions, id: \.self) { Text($0 == 0 ? "Forever" : "\($0) h").tag($0) }
+                }
+            }
         }
         .padding(20)
-        .frame(width: 360)
+        .frame(width: 420)
     }
 }
