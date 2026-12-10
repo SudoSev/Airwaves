@@ -9,13 +9,11 @@ struct ChannelGraphView: View {
     @State private var hoveredID: ScannedNetwork.ID?
 
     var body: some View {
-        ScrollView {
-            HStack(alignment: .top, spacing: 16) {
-                BandCard(band: selectedBand, networks: networks, inactiveIDs: inactiveIDs, hoveredID: $hoveredID)
-                SideList(networks: networks, hoveredID: $hoveredID)
-            }
-            .padding(16)
+        HStack(alignment: .top, spacing: 16) {
+            BandCard(band: selectedBand, networks: networks, inactiveIDs: inactiveIDs, hoveredID: $hoveredID)
+            SideList(networks: networks, hoveredID: $hoveredID)
         }
+        .padding(16)
     }
 }
 
@@ -65,15 +63,14 @@ private struct BandCard: View {
             }
             if networks.isEmpty {
                 ContentUnavailableView("No networks", systemImage: "wifi.slash")
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 380)
+                    .frame(maxWidth: .infinity, minHeight: 300, maxHeight: .infinity)
             } else {
                 SpectrumChart(band: band, networks: networks, inactiveIDs: inactiveIDs, hoveredID: $hoveredID)
-                    .frame(height: 380)
+                    .frame(minHeight: 300)
             }
         }
         .padding(16)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .card()
     }
 }
@@ -93,10 +90,13 @@ private struct SpectrumChart: View {
     private let noiseFloor: Double = -100
 
     var body: some View {
-        let topIDs = Set(networks.sorted { $0.rssi > $1.rssi }.prefix(5).map(\.id))
+        GeometryReader { geo in chart(labelled: labelledIDs(networks, band: band, plotSize: geo.size)) }
+    }
+
+    private func chart(labelled topIDs: Set<ScannedNetwork.ID>) -> some View {
         // Hovered network last so it draws on top.
         let ordered = networks.filter { $0.id != hoveredID } + networks.filter { $0.id == hoveredID }
-        Chart {
+        return Chart {
             ForEach(ordered) { network in
                 let color = Theme.networkColor(for: network)
                 let isHovered = network.id == hoveredID
@@ -202,11 +202,31 @@ private struct SpectrumChart: View {
     }
 }
 
+/// Up to 5 strongest named networks whose label boxes don't overlap, strongest first.
+/// Label geometry is estimated: ~7 pt per character, 16 pt tall, centered above the peak.
+func labelledIDs(_ networks: [ScannedNetwork], band: Band, plotSize: CGSize, floor: Double = -100, ceiling: Double = -20) -> Set<ScannedNetwork.ID> {
+    let x = band.xDomain
+    var placed: [CGRect] = []
+    var ids: Set<ScannedNetwork.ID> = []
+    for n in networks.filter({ !$0.isHidden }).sorted(by: { $0.rssi > $1.rssi }) {
+        let w = Double(n.ssid.count) * 7
+        let cx = (Double(n.centerChannel) - x.lowerBound) / (x.upperBound - x.lowerBound) * plotSize.width
+        let by = (ceiling - Double(n.rssi)) / (ceiling - floor) * plotSize.height
+        let box = CGRect(x: cx - w / 2, y: by - 16, width: w, height: 16)
+        if placed.contains(where: { $0.intersects(box) }) { continue }
+        placed.append(box)
+        ids.insert(n.id)
+        if ids.count == 5 { break }
+    }
+    return ids
+}
+
 struct SideList: View {
     let networks: [ScannedNetwork]
     @Binding var hoveredID: ScannedNetwork.ID?
 
     var body: some View {
+        ScrollView {
         VStack(alignment: .leading, spacing: 10) {
             Text("Strongest first")
                 .font(.system(size: 13, weight: .semibold))
@@ -234,7 +254,10 @@ struct SideList: View {
             }
         }
         .padding(16)
-        .frame(width: 260, alignment: .topLeading)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        }
+        .frame(width: 260)
+        .frame(maxHeight: .infinity, alignment: .top)
         .card()
     }
 }

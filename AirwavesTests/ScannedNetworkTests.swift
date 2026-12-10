@@ -100,3 +100,14 @@ struct ScannedNetworkTests {
         #expect(result.map(\.id) == ["TestNet-5 GHz-36-20", "TestNet-5 GHz-36-20#2", "TestNet-5 GHz-36-20#3"])
     }
 }
+
+struct LabelSelectionTests {
+    @Test func skipsHiddenAndOverlapping() {
+        let a = mock(bssid: "a", ssid: "Strong", rssi: -40, channel: 36)
+        let overlap = mock(bssid: "b", ssid: "Collides", rssi: -42, channel: 36)
+        let hidden = mock(bssid: "c", ssid: nil, rssi: -30, channel: 149)
+        let far = mock(bssid: "d", ssid: "Far", rssi: -60, channel: 149)
+        let ids = labelledIDs([a, overlap, hidden, far], band: .ghz5, plotSize: CGSize(width: 800, height: 400))
+        #expect(ids == ["a", "d"])
+    }
+}

@@ -13,7 +13,7 @@ struct SignalGraphView: View {
     private let window: TimeInterval = 15 * 60
 
     var body: some View {
-        ScrollView {
+        Group {
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .firstTextBaseline) {
@@ -25,14 +25,13 @@ struct SignalGraphView: View {
                     }
                     if bandNetworks.isEmpty {
                         ContentUnavailableView("No networks", systemImage: "wifi.slash")
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 380)
+                            .frame(maxWidth: .infinity, minHeight: 300, maxHeight: .infinity)
                     } else {
-                        chart.frame(height: 380)
+                        chart.frame(minHeight: 300)
                     }
                 }
                 .padding(16)
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .card()
                 SideList(networks: bandNetworks.map(\.network), hoveredID: $hoveredID)
             }

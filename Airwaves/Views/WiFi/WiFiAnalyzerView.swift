@@ -9,6 +9,13 @@ enum ViewMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+private extension View {
+    /// `toolbar(removing:)` needs macOS 15; on 14 the window title stays visible.
+    @ViewBuilder func hidingToolbarTitle() -> some View {
+        if #available(macOS 15, *) { toolbar(removing: .title) } else { self }
+    }
+}
+
 struct WiFiAnalyzerView: View {
     let scanner: WiFiScannerService
     let locationManager: LocationPermissionManager
@@ -68,8 +75,10 @@ struct WiFiAnalyzerView: View {
         }
         .background(Theme.windowBackground)
         .searchable(text: $search, prompt: "SSID, BSSID, security, mode")
+        .hidingToolbarTitle()
         .toolbar {
             ToolbarItemGroup(placement: .navigation) {
+                Text("Wi-Fi Analyzer").font(.headline)
                 SegmentedControl(title: "View", options: ViewMode.allCases, label: \.rawValue, selection: $viewMode)
 
                 if viewMode == .list {
