@@ -11,11 +11,19 @@ enum Theme {
     static let sidebarBackground = dynamic(0xE6EEF8, 0x101B28)
     static let warning = dynamic(0xB45309, 0xFBBF24)
 
-    static let sky = Gradient(stops: [
-        .init(color: dynamic(0x5AA9F0, 0x2A6FB8), location: 0),
-        .init(color: dynamic(0x2B73C9, 0x1E5596), location: 0.08),
-        .init(color: dynamic(0x2766BC, 0x173F73), location: 1),
-    ])
+    /// Header gradient by health: blue when good, amber when fair, slate when weak or unknown.
+    static func sky(for tier: SignalTier?) -> Gradient {
+        let colors = switch tier {
+        case .good: [dynamic(0x5AA9F0, 0x2A6FB8), dynamic(0x2B73C9, 0x1E5596), dynamic(0x2766BC, 0x173F73)]
+        case .fair: [dynamic(0xD69A3A, 0xB07A22), dynamic(0xA8701C, 0x7F5410), dynamic(0x8A5A12, 0x5E3E0A)]
+        case .weak, nil: [dynamic(0x5B6B82, 0x4A596E), dynamic(0x3E4C61, 0x33404F), dynamic(0x2F3B4C, 0x252F3C)]
+        }
+        return Gradient(stops: [
+            .init(color: colors[0], location: 0),
+            .init(color: colors[1], location: 0.08),
+            .init(color: colors[2], location: 1),
+        ])
+    }
 
     static let go = dynamic(0x2E9E5B, 0x34D399)
     static let stop = dynamic(0xC2655F, 0xF0948E) // muted red

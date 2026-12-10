@@ -4,25 +4,25 @@ import SwiftUI
 struct NetworkTableView: View {
     let scanner: WiFiScannerService
     let networks: [TrackedNetwork]
+    let moreDetails: Bool
     @Binding var sortOrder: [KeyPathComparator<TrackedNetwork>]
 
     @State private var selection: TrackedNetwork.ID?
     @State private var detailsID: TrackedNetwork.ID?
-    @SceneStorage("wifiTableColumns") private var customization = Self.defaultCustomization
-
-    private static var defaultCustomization: TableColumnCustomization<TrackedNetwork> {
-        var customization = TableColumnCustomization<TrackedNetwork>()
-        for id in ["bssid", "frequency", "signalPercent", "snr", "min", "max"] {
-            customization[visibility: id] = .hidden
-        }
-        return customization
-    }
+    @SceneStorage("wifiTableColumnsV2") private var customization = TableColumnCustomization<TrackedNetwork>()
 
     var body: some View {
-        Table(networks, selection: $selection, sortOrder: $sortOrder, columnCustomization: $customization) {
-            identityColumns
-            radioColumns
-            extraColumns
+        // Two tables instead of hiding columns: TableColumnCustomization hid the wrong columns when many were hidden.
+        Group {
+            if moreDetails {
+                Table(networks, selection: $selection, sortOrder: $sortOrder, columnCustomization: $customization) {
+                    identityColumns
+                    radioColumns
+                    extraColumns
+                }
+            } else {
+                Table(networks, selection: $selection, sortOrder: $sortOrder) { identityColumns }
+            }
         }
         .alternatingRowBackgrounds()
         .contextMenu(forSelectionType: TrackedNetwork.ID.self) { ids in
@@ -81,13 +81,24 @@ struct NetworkTableView: View {
         .width(min: 180, ideal: 260)
         .customizationID("network")
 
-        TableColumn("Graph") { row in
-            Sparkline(samples: row.samples, color: Theme.networkColor(for: row.network))
-                .frame(width: 60, height: 16)
+        TableColumn("Signal", value: \.network.rssi) { row in
+            SignalMeter(rssi: row.network.rssi, color: Theme.signalColor(for: row.network.rssi))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Signal \(row.network.rssi) dBm") // the bar is now the only signal readout
                 .cell(row)
         }
-        .width(70)
-        .customizationID("graph")
+        .width(min: 100, ideal: 120)
+        .customizationID("signal")
+
+        TableColumn("Avg", value: \.avgRSSI) { row in
+            Text("\(row.avgRSSI) dBm \(SignalTier(rssi: row.avgRSSI).label)")
+                .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                .monospacedDigit()
+                .foregroundStyle(Theme.signalColor(for: row.avgRSSI))
+                .cell(row)
+        }
+        .width(150)
+        .customizationID("avg")
 
         TableColumn("Band", value: \.network.band.rawValue) { row in
             let band = row.network.band
@@ -122,6 +133,14 @@ struct NetworkTableView: View {
 
     @TableColumnBuilder<TrackedNetwork, KeyPathComparator<TrackedNetwork>>
     private var radioColumns: some TableColumnContent<TrackedNetwork, KeyPathComparator<TrackedNetwork>> {
+        TableColumn("Graph") { row in
+            Sparkline(samples: row.samples, color: Theme.networkColor(for: row.network))
+                .frame(width: 60, height: 16)
+                .cell(row)
+        }
+        .width(70)
+        .customizationID("graph")
+
         TableColumn("Width", value: \.network.channelWidthMHz) { row in
             Text("\(row.network.channelWidthMHz) MHz")
                 .foregroundStyle(.secondary)
@@ -137,25 +156,6 @@ struct NetworkTableView: View {
         }
         .width(min: 100, ideal: 120)
         .customizationID("mode")
-
-        TableColumn("Signal", value: \.network.rssi) { row in
-            SignalMeter(rssi: row.network.rssi, color: Theme.signalColor(for: row.network.rssi))
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Signal \(row.network.rssi) dBm") // the bar is now the only signal readout
-                .cell(row)
-        }
-        .width(min: 100, ideal: 120)
-        .customizationID("signal")
-
-        TableColumn("Avg", value: \.avgRSSI) { row in
-            Text("\(row.avgRSSI) dBm")
-                .font(.system(size: 15, weight: .semibold, design: .monospaced))
-                .monospacedDigit()
-                .foregroundStyle(Theme.signalColor(for: row.avgRSSI))
-                .cell(row)
-        }
-        .width(85)
-        .customizationID("avg")
 
         TableColumn("Noise", value: \.network.noise) { row in
             let noise = row.network.noise

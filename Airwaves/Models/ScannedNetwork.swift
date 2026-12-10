@@ -165,6 +165,14 @@ struct ScannedNetwork: Identifiable, Hashable, Sendable {
         return "Other"
     }
 
+    /// This network on another primary channel, for "what if" span math.
+    func moved(to channel: Int) -> ScannedNetwork {
+        ScannedNetwork(
+            bssid: bssid, ssid: ssid, rssi: rssi, noise: noise, channelNumber: channel,
+            band: band, channelWidthMHz: channelWidthMHz, security: security, generation: generation
+        )
+    }
+
     /// Center channel of the full bandwidth; CoreWLAN only reports the primary channel.
     var centerChannel: Int {
         guard channelWidthMHz > 20 else { return channelNumber }

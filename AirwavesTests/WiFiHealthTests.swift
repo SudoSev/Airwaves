@@ -57,3 +57,34 @@ struct WiFiHealthTests {
         #expect(WiFiHealth(tracked: [mine(), hidden, inactive, otherBand]).overlapping.isEmpty)
     }
 }
+
+extension WiFiHealthTests {
+    private func neighbor(_ bssid: String, _ name: String, channel: Int, rssi: Int = -55, band: Band = .ghz5, width: Int = 20) -> TrackedNetwork {
+        tracked(mock(bssid: bssid, ssid: name, rssi: rssi, channel: channel, band: band, width: width))
+    }
+
+    @Test func suggestsQuieterChannel() {
+        let busy = WiFiHealth(tracked: [mine(), neighbor("BB:10", "Copper Lane 5G", channel: 36), neighbor("BB:11", "Maple Street", channel: 44)])
+        #expect(busy.quieterChannel != nil)
+        #expect(busy.quieterSentence?.hasPrefix("Channel \(busy.quieterChannel!) is quieter.") == true)
+    }
+
+    @Test func noSuggestionWhenCurrentIsBest() {
+        let me = tracked(mock(bssid: "AA:01", ssid: "Harbor 2.4", rssi: -50, channel: 6, band: .ghz2_4), connected: true)
+        let ring = [1, 6, 11].map { neighbor("C:\($0)", "Ring \($0)", channel: $0, band: .ghz2_4) }
+        #expect(WiFiHealth(tracked: [me] + ring).quieterChannel == nil)
+        #expect(WiFiHealth(tracked: [mine()]).quieterChannel == nil)
+    }
+
+    @Test func twoPointFourSuggestsOnlyOneSixEleven() {
+        let me = tracked(mock(bssid: "AA:01", ssid: "Harbor 2.4", rssi: -50, channel: 6, band: .ghz2_4, width: 20), connected: true)
+        let rival = neighbor("BB:20", "Copper Lane", channel: 6, band: .ghz2_4)
+        #expect([1, 11].contains(WiFiHealth(tracked: [me, rival]).quieterChannel ?? 0))
+    }
+
+    @Test func bandTips() {
+        let on24 = tracked(mock(bssid: "AA:02", ssid: "Harbor 2.4", rssi: -50, channel: 1, band: .ghz2_4), connected: true)
+        #expect(WiFiHealth(tracked: [on24]).sentence.hasSuffix(" For faster speeds, try your router's 5 GHz network."))
+        #expect(WiFiHealth(tracked: [mine(rssi: -80)]).sentence.hasSuffix(" 2.4 GHz reaches farther, if your router offers it."))
+    }
+}

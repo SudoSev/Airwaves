@@ -25,6 +25,8 @@ struct WiFiAnalyzerView: View {
     @State private var search = ""
     @State private var exportError: String?
     @State private var sortOrder = [KeyPathComparator(\TrackedNetwork.network.rssi, order: .reverse)]
+    @AppStorage("listMoreDetails") private var moreDetails = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(WiFiSettings.scanIntervalKey) private var scanInterval = WiFiSettings.defaultScanInterval
 
     /// Graphs show one band at a time, so "All" falls back to the connected band (else 2.4 GHz) outside the list.
@@ -42,6 +44,24 @@ struct WiFiAnalyzerView: View {
 
     var health: WiFiHealth { WiFiHealth(tracked: scanner.trackedNetworks) }
 
+    @ViewBuilder private var content: some View {
+        switch viewMode {
+        case .list:
+            NetworkTableView(scanner: scanner, networks: filteredNetworks, moreDetails: moreDetails, sortOrder: $sortOrder)
+                .padding(.horizontal, 28)
+                .padding(.vertical, 16)
+        case .channels:
+            ChannelGraphView(
+                networks: graphNetworks.filter(\.isActive).map(\.network),
+                allNetworks: scanner.trackedNetworks.filter { $0.isActive && !$0.network.isHidden }.map(\.network),
+                health: health,
+                selectedBand: graphBand
+            )
+        case .signal:
+            SignalGraphView(networks: graphNetworks, selectedBand: graphBand, now: scanner.lastScanDate ?? .now)
+    }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             SkyHeaderView(
@@ -53,22 +73,14 @@ struct WiFiAnalyzerView: View {
                 requestLocation: locationManager.requestPermission
             )
 
-            switch viewMode {
-            case .list:
-                NetworkTableView(scanner: scanner, networks: filteredNetworks, sortOrder: $sortOrder)
-                    .padding(.horizontal, 28)
-                    .padding(.vertical, 16)
-            case .channels:
-                ChannelGraphView(
-                    networks: graphNetworks.map(\.network),
-                    allNetworks: scanner.trackedNetworks.filter { $0.isActive && !$0.network.isHidden }.map(\.network),
-                    health: health,
-                    selectedBand: graphBand,
-                    inactiveIDs: Set(graphNetworks.filter { !$0.isActive }.map(\.id))
-                )
-            case .signal:
-                SignalGraphView(networks: graphNetworks, selectedBand: graphBand, now: scanner.lastScanDate ?? .now)
+            // Changing the id swaps the content, so the transition crossfades view mode and band switches.
+            ZStack {
+                content
+                    .id("\(viewMode.rawValue)-\(viewMode == .list ? selectedBand?.rawValue ?? "" : graphBand.rawValue)")
+                    .transition(.opacity)
             }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: viewMode)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: selectedBand)
 
             statusBar
         }
@@ -88,6 +100,10 @@ struct WiFiAnalyzerView: View {
             }
 
             ToolbarItemGroup(placement: .primaryAction) {
+                if viewMode == .list {
+                    Toggle("More details", systemImage: "list.bullet.rectangle", isOn: $moreDetails)
+                        .help("Show every column")
+                }
                 Button("Export CSV", systemImage: "square.and.arrow.up", action: exportCSV)
                     .help("Export all tracked networks as CSV")
                     .disabled(scanner.tracked.isEmpty)

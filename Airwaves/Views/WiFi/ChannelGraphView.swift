@@ -9,7 +9,6 @@ struct ChannelGraphView: View {
     let allNetworks: [ScannedNetwork]
     let health: WiFiHealth
     let selectedBand: Band
-    var inactiveIDs: Set<ScannedNetwork.ID> = []
 
     @State private var hoveredID: ScannedNetwork.ID?
 
@@ -25,7 +24,7 @@ struct ChannelGraphView: View {
             SpectrumPanel(
                 band: selectedBand, networks: networks, mine: mine,
                 overlapping: health.overlapping.filter { o in networks.contains { $0.id == o.id } },
-                overlapIsWeak: health.overlapIsWeak, inactiveIDs: inactiveIDs, hoveredID: $hoveredID
+                overlapIsWeak: health.overlapIsWeak, hoveredID: $hoveredID
             )
         }
         .padding(.horizontal, 28)
@@ -35,7 +34,7 @@ struct ChannelGraphView: View {
 
     private var nearby: [ScannedNetwork] {
         networks
-            .filter { !inactiveIDs.contains($0.id) && !$0.isHidden && $0.id != mine?.id }
+            .filter { !$0.isHidden && $0.id != mine?.id }
             .sorted { $0.rssi > $1.rssi }
     }
 
@@ -77,7 +76,7 @@ struct ChannelGraphView: View {
     private var claimSentence: String? {
         if health.connected == nil { return health.sentence }
         guard mine != nil else { return nil }
-        return health.overlapSentence
+        return [health.overlapSentence, health.quieterSentence].compactMap { $0 }.joined(separator: "\n")
     }
 
     private func row(_ network: ScannedNetwork) -> some View {
@@ -87,8 +86,9 @@ struct ChannelGraphView: View {
             Text(network.ssid).lineLimit(1).foregroundStyle(Theme.ink)
             Spacer(minLength: 8)
             Text("Ch \(network.channelNumber)").foregroundStyle(Theme.secondaryInk).frame(width: 56, alignment: .leading)
-            Text("\(network.rssi)").fontWeight(.medium).foregroundStyle(color)
-            .frame(width: 62, alignment: .trailing)
+            (Text(SignalTier(rssi: network.rssi).label).foregroundStyle(color) + Text(" \(network.rssi)").foregroundStyle(Theme.ink))
+                .fontWeight(.medium)
+                .frame(width: 96, alignment: .trailing)
         }
         .font(.system(size: 13))
         .frame(height: 30)
@@ -98,6 +98,10 @@ struct ChannelGraphView: View {
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 1) }
         .accessibilityElement(children: .combine)
     }
+}
+
+private extension ScannedNetwork {
+    var peakLabel: String { "\(ssid) · \(SignalTier(rssi: rssi).label)" }
 }
 
 private extension Band {
@@ -135,7 +139,6 @@ private struct SpectrumPanel: View {
     let mine: ScannedNetwork?
     let overlapping: [ScannedNetwork]
     let overlapIsWeak: Bool
-    let inactiveIDs: Set<ScannedNetwork.ID>
     @Binding var hoveredID: ScannedNetwork.ID?
 
     var body: some View {
@@ -146,7 +149,7 @@ private struct SpectrumPanel: View {
             } else {
                 SpectrumChart(
                     band: band, networks: networks, mine: mine, overlapping: overlapping,
-                    overlapIsWeak: overlapIsWeak, inactiveIDs: inactiveIDs, hoveredID: $hoveredID
+                    overlapIsWeak: overlapIsWeak, hoveredID: $hoveredID
                 )
             }
             HStack(spacing: 14) {
@@ -187,7 +190,6 @@ private struct SpectrumChart: View {
     let mine: ScannedNetwork?
     let overlapping: [ScannedNetwork]
     let overlapIsWeak: Bool
-    let inactiveIDs: Set<ScannedNetwork.ID>
     @Binding var hoveredID: ScannedNetwork.ID?
 
     private let noiseFloor: Double = -100
@@ -221,7 +223,7 @@ private struct SpectrumChart: View {
                         series: .value("AP", network.id)
                     )
                     .foregroundStyle(Theme.networkColor(for: network).opacity(dimmed ? 0.3 : 1))
-                    .lineStyle(StrokeStyle(lineWidth: isHovered ? 2.5 : 1.5, dash: inactiveIDs.contains(network.id) ? [4, 3] : []))
+                    .lineStyle(StrokeStyle(lineWidth: isHovered ? 2.5 : 1.5))
                 }
 
                 // Peak SSID annotation above the center channel: top 12 by default, only the hovered one on hover
@@ -232,7 +234,7 @@ private struct SpectrumChart: View {
                     )
                     .opacity(0)
                     .annotation(position: .top, spacing: 2) {
-                        Text(network.ssid)
+                        Text(network.peakLabel)
                             .font(.system(size: 11, weight: isHovered ? .semibold : .regular))
                             .foregroundStyle(Theme.ink)
                             .lineLimit(1)
@@ -396,7 +398,7 @@ func labelledIDs(_ networks: [ScannedNetwork], band: Band, plotSize: CGSize, flo
     var placed: [CGRect] = []
     var ids: Set<ScannedNetwork.ID> = []
     for n in networks.filter({ !$0.isHidden }).sorted(by: { $0.rssi > $1.rssi }) {
-        let w = Double(n.ssid.count) * 7
+        let w = Double(n.peakLabel.count) * 7
         let cx = (Double(n.centerChannel) - x.lowerBound) / (x.upperBound - x.lowerBound) * plotSize.width
         let by = (ceiling - Double(n.rssi)) / (ceiling - floor) * plotSize.height
         let box = CGRect(x: cx - w / 2, y: by - 18, width: w, height: 18)
