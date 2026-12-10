@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+
+# Xcode
+xcuserdata/
+*.xcuserstate
+build/
+DerivedData/
+*.xcresult
+
+# Internal notes, planning docs, reference screenshots, agent config
+/*.md
+!/README.md
+/*.png
+/mocks/
+.claude/
