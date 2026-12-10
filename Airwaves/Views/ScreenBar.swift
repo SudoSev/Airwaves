@@ -7,16 +7,33 @@ struct ScreenBar<Leading: View, Trailing: View>: View {
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        HStack(spacing: 12) {
-            Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
-            leading
-            Spacer(minLength: 12)
-            trailing
+        // One row when it fits; otherwise actions drop to a second row instead of squashing.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                titleText
+                leading
+                Spacer(minLength: 12)
+                trailing
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 12) {
+                    titleText
+                    leading
+                }
+                HStack(spacing: 12) {
+                    Spacer(minLength: 0)
+                    trailing
+                }
+            }
         }
         .padding(.horizontal, 28)
         .padding(.top, 16)
         .padding(.bottom, 12)
         .background(Theme.windowBackground)
+    }
+
+    private var titleText: some View {
+        Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink).fixedSize()
     }
 }
 

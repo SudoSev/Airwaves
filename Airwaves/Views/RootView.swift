@@ -70,12 +70,15 @@ struct RootView: View {
             }
             .navigationSplitViewColumnWidth(min: 190, ideal: 210)
         } detail: {
-            switch selection {
-            case .wifi: WiFiAnalyzerView(scanner: scanner, locationManager: locationManager)
-            case .lan: LANScanView(model: lanScan)
-            case .internet: InternetCheckView(model: internetCheck)
-            case .speed: SpeedTestView(model: speedTest)
+            Group {
+                switch selection {
+                case .wifi: WiFiAnalyzerView(scanner: scanner, locationManager: locationManager)
+                case .lan: LANScanView(model: lanScan)
+                case .internet: InternetCheckView(model: internetCheck)
+                case .speed: SpeedTestView(model: speedTest)
+                }
             }
+            .navigationSplitViewColumnWidth(min: 900, ideal: 1070)
         }
         .hidingToolbarTitle()
         .tint(Theme.accent)

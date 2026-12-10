@@ -27,6 +27,7 @@ struct SegmentedControl<Value: Hashable>: View {
         .padding(2)
         .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 7))
         .accessibilityElement(children: .contain)
+        .fixedSize() // never squeeze the labels
         .accessibilityLabel(title)
     }
 }
