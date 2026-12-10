@@ -15,7 +15,7 @@ struct AirwavesApp: App {
                 .onChange(of: appearance) { appearance.apply() }
         }
         .defaultSize(width: 1280, height: 860)
-        .windowToolbarStyle(.unified)
+        .windowToolbarStyle(.unifiedCompact)
         MenuBarExtra {
             MenuBarPanel(health: health)
         } label: {

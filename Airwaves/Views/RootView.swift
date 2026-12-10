@@ -76,6 +76,14 @@ struct RootView: View {
             case .speed: SpeedTestView(model: speedTest)
             }
         }
+        .hidingToolbarTitle()
         .tint(Theme.accent)
+    }
+}
+
+private extension View {
+    /// `toolbar(removing:)` needs macOS 15; on 14 the window title stays visible.
+    @ViewBuilder func hidingToolbarTitle() -> some View {
+        if #available(macOS 15, *) { toolbar(removing: .title) } else { self }
     }
 }

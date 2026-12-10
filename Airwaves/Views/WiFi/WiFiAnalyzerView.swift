@@ -9,13 +9,6 @@ enum ViewMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
-private extension View {
-    /// `toolbar(removing:)` needs macOS 15; on 14 the window title stays visible.
-    @ViewBuilder func hidingToolbarTitle() -> some View {
-        if #available(macOS 15, *) { toolbar(removing: .title) } else { self }
-    }
-}
-
 struct WiFiAnalyzerView: View {
     let scanner: WiFiScannerService
     let locationManager: LocationPermissionManager
@@ -64,6 +57,57 @@ struct WiFiAnalyzerView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            ScreenBar(title: "Wi-Fi Analyzer") {
+                SegmentedControl(title: "View", options: ViewMode.allCases, label: \.rawValue, selection: $viewMode)
+
+                if viewMode == .list {
+                    SegmentedControl(title: "Band", options: [Band?.none] + Band.allCases.map(Optional.some), label: { $0?.rawValue ?? "All" }, selection: $selectedBand)
+                } else {
+                    SegmentedControl(title: "Band", options: Band.allCases, label: \.rawValue, selection: Binding(get: { graphBand }, set: { selectedBand = $0 }))
+                }
+            } trailing: {
+                if viewMode == .list {
+                    Toggle("More details", systemImage: "list.bullet.rectangle", isOn: $moreDetails)
+                        .toggleStyle(.button)
+                        .labelStyle(.iconOnly)
+                        .help("Show every column")
+                }
+                Button("Export CSV", systemImage: "square.and.arrow.up", action: exportCSV)
+                    .buttonStyle(.bordered)
+                    .labelStyle(.iconOnly)
+                    .help("Export all tracked networks as CSV")
+                    .disabled(scanner.tracked.isEmpty)
+
+                Button {
+                    scanner.isPaused.toggle()
+                } label: {
+                    Image(systemName: scanner.isPaused ? "play.fill" : "pause.fill")
+                        .foregroundStyle(scanner.isPaused ? Theme.go : Theme.stop)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityLabel(scanner.isPaused ? "Resume auto refresh" : "Pause auto refresh")
+                .help(scanner.isPaused ? "Resume auto refresh" : "Pause auto refresh")
+
+                Button {
+                    Task { await scanner.scan() }
+                } label: {
+                    HStack(spacing: 6) {
+                        if scanner.isScanning {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Image(systemName: "arrow.clockwise").foregroundStyle(Theme.go)
+                                .symbolEffect(.bounce, options: .nonRepeating, value: reduceMotion ? nil : scanner.lastScanDate)
+                        }
+                        Text("Scan")
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .help("Scan now")
+                .disabled(scanner.isScanning)
+
+                SearchField(prompt: "SSID, BSSID, security, mode", text: $search)
+            }
+
             SkyHeaderView(
                 health: health,
                 // macOS can report access as granted yet still withhold every name (seen after re-signing the app).
@@ -85,56 +129,6 @@ struct WiFiAnalyzerView: View {
             statusBar
         }
         .background(Theme.windowBackground)
-        .searchable(text: $search, prompt: "SSID, BSSID, security, mode")
-        .hidingToolbarTitle()
-        .toolbar {
-            ToolbarItemGroup(placement: .navigation) {
-                Text("Wi-Fi Analyzer").font(.headline)
-                SegmentedControl(title: "View", options: ViewMode.allCases, label: \.rawValue, selection: $viewMode)
-
-                if viewMode == .list {
-                    SegmentedControl(title: "Band", options: [Band?.none] + Band.allCases.map(Optional.some), label: { $0?.rawValue ?? "All" }, selection: $selectedBand)
-                } else {
-                    SegmentedControl(title: "Band", options: Band.allCases, label: \.rawValue, selection: Binding(get: { graphBand }, set: { selectedBand = $0 }))
-                }
-            }
-
-            ToolbarItemGroup(placement: .primaryAction) {
-                if viewMode == .list {
-                    Toggle("More details", systemImage: "list.bullet.rectangle", isOn: $moreDetails)
-                        .help("Show every column")
-                }
-                Button("Export CSV", systemImage: "square.and.arrow.up", action: exportCSV)
-                    .help("Export all tracked networks as CSV")
-                    .disabled(scanner.tracked.isEmpty)
-
-                Button {
-                    scanner.isPaused.toggle()
-                } label: {
-                    Image(systemName: scanner.isPaused ? "play.fill" : "pause.fill")
-                        .foregroundStyle(scanner.isPaused ? Theme.go : Theme.stop)
-                }
-                .accessibilityLabel(scanner.isPaused ? "Resume auto refresh" : "Pause auto refresh")
-                .help(scanner.isPaused ? "Resume auto refresh" : "Pause auto refresh")
-
-                Button {
-                    Task { await scanner.scan() }
-                } label: {
-                    HStack(spacing: 6) {
-                        if scanner.isScanning {
-                            ProgressView().controlSize(.small)
-                        } else {
-                            Image(systemName: "arrow.clockwise").foregroundStyle(Theme.go)
-                                .symbolEffect(.bounce, options: .nonRepeating, value: reduceMotion ? nil : scanner.lastScanDate)
-                        }
-                        Text("Scan")
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .help("Scan now")
-                .disabled(scanner.isScanning)
-            }
-        }
     }
 
     private var statusBar: some View {

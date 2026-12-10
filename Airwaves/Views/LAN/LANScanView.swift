@@ -15,6 +15,16 @@ struct LANScanView: View {
     }
 
     var body: some View {
+        VStack(spacing: 0) {
+            ScreenBar(title: "LAN Scan") {
+                SearchField(prompt: "Search devices", text: $search)
+            }
+            content
+        }
+        .background(Theme.windowBackground)
+    }
+
+    private var content: some View {
         Group {
             if model.phase == .noNetwork {
                 ContentUnavailableView {
@@ -40,8 +50,6 @@ struct LANScanView: View {
                 }
             }
         }
-        .background(Theme.windowBackground)
-        .searchable(text: $search, prompt: "Search devices")
     }
 
     private var isScanning: Bool { model.phase == .scanning }

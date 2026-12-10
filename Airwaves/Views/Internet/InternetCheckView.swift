@@ -27,6 +27,7 @@ struct InternetCheckView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            ScreenBar(title: "Internet Check")
             header
             Text("Contacts your router, Cloudflare (1.1.1.1), Google (8.8.8.8) and Apple (apple.com). Nothing is stored or shared.")
                 .font(.system(size: 12))
