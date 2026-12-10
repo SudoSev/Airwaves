@@ -14,3 +14,6 @@ DerivedData/
 /*.png
 /mocks/
 .claude/
+
+# Personal signing team (see Config/Debug.xcconfig)
+Config/Local.xcconfig

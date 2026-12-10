@@ -77,6 +77,8 @@ xcodebuild -project Airwaves.xcodeproj -scheme Airwaves -configuration Release b
 xcodebuild test -project Airwaves.xcodeproj -scheme Airwaves
 ```
 
+Debug builds are ad-hoc signed, so macOS asks for Location access again after each rebuild. To avoid that, sign Debug builds with your own Apple ID team: see `Config/Debug.xcconfig`.
+
 ## Releasing
 
 Push a `v*` tag (for example `v1.0.0`). The workflow builds a universal app and attaches the `.zip` and `.dmg` to a GitHub release.

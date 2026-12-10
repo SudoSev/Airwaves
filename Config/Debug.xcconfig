@@ -1,0 +1,9 @@
+// Debug builds are ad-hoc signed, so anyone can build without an Apple account.
+// Ad-hoc signatures change on every build, so macOS forgets Location access each time.
+// To keep a stable signature on your own Mac, create Config/Local.xcconfig (git-ignored) with:
+//   DEVELOPMENT_TEAM = <your team ID>
+//   CODE_SIGN_STYLE = Automatic
+//   CODE_SIGN_IDENTITY = Apple Development
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+#include? "Local.xcconfig"
