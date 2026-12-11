@@ -14,6 +14,7 @@ A free, native macOS network toolkit with four tools: a Wi-Fi analyzer for 2.4, 
 
 **LAN Scan**
 - Finds devices on your local subnet with IP, MAC, hostname and latency
+- Names devices without a hostname by their maker, from a bundled copy of the IEEE OUI registry (refresh with `scripts/update-oui.py`)
 - Search, sort and copy IP or MAC addresses
 
 **Internet Check**
@@ -57,7 +58,7 @@ Builds are not notarized, so macOS Gatekeeper blocks them at first. Use one opti
 - macOS hides access point hardware addresses (BSSIDs) from apps like this one. Access points with identical names and channels appear as separate rows labelled #2, #3.
 - Some Macs report noise only for the connected channel. Missing values show —.
 - 40 MHz networks on 2.4 GHz are drawn assuming the common secondary-channel direction.
-- Device and access-point vendor names are not shown yet.
+- Wi-Fi networks show no maker name, because macOS hides access-point BSSIDs.
 - LAN Scan covers at most one /24 subnet.
 
 ## Build from source
