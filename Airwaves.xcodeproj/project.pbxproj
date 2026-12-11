@@ -262,7 +262,7 @@
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Airwaves scans your local network to list the devices connected to it.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Airwaves needs Location Services because macOS hides Wi-Fi network names from apps without it. Your location is never stored or sent anywhere.";
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.airwaves.Airwaves;
 				PRODUCT_NAME = Airwaves;
 			};
@@ -280,7 +280,7 @@
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Airwaves scans your local network to list the devices connected to it.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Airwaves needs Location Services because macOS hides Wi-Fi network names from apps without it. Your location is never stored or sent anywhere.";
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.airwaves.Airwaves;
 				PRODUCT_NAME = Airwaves;
 			};
@@ -292,7 +292,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.airwaves.AirwavesTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Airwaves.app/Contents/MacOS/Airwaves";
@@ -305,7 +305,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.airwaves.AirwavesTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Airwaves.app/Contents/MacOS/Airwaves";
