@@ -88,6 +88,14 @@ section { padding-block: clamp(4rem, 10vw, 8rem) 0; }
 /* The one authored moment: your network hops from crowded channel 6 to empty channel 11. */
 .airspace.play .you { animation: hop 1.6s var(--ease-out) 0.6s both; }
 @keyframes hop { to { transform: translateX(500px); } }
+.tag rect { fill-opacity: 0.18; stroke-width: 2; }
+.tag text { font: 700 17px var(--display); text-anchor: middle; }
+.tag.crowded rect { fill: #f87171; stroke: #f87171; }
+.tag.crowded text { fill: #fca5a5; }
+.tag.clear rect { fill: var(--green); stroke: var(--green); }
+.tag.clear text { fill: #6ee7b7; }
+.tag.clear { opacity: 0; }
+.play .tag.clear { animation: fade-in 0.6s var(--ease-out) 1.6s both; }
 
 .airspace figcaption { display: grid; margin-top: 1.25rem; font: 600 1.125rem var(--display); }
 .airspace figcaption span { grid-area: 1 / 1; }
@@ -100,16 +108,20 @@ section { padding-block: clamp(4rem, 10vw, 8rem) 0; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .airspace.play .you, .play .cap-before, .play .cap-after { animation-duration: 1ms; animation-delay: 0s; }
+  .airspace.play .you, .play .cap-before, .play .cap-after, .play .tag.clear { animation-duration: 1ms; animation-delay: 0s; }
 }
 
 /* Screenshot */
 .shot .copy { display: grid; gap: 1.25rem; max-width: 40rem; }
 .shot .copy p { color: var(--ink-soft); font-size: 1.125rem; }
+/* Cropped to the verdict header and the first rows of the table. */
 .shot img {
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 1531 / 560;
+  object-fit: cover;
+  object-position: top;
   margin-top: 3rem;
   border-radius: 12px;
   border: 1px solid var(--line);
@@ -142,6 +154,7 @@ section { padding-block: clamp(4rem, 10vw, 8rem) 0; }
 .axis { stroke: var(--line); stroke-width: 2; }
 .mini { fill: var(--c); fill-opacity: 0.16; stroke: var(--c); stroke-width: 2.5; stroke-linejoin: round; }
 .mini.you { fill-opacity: 0.3; stroke-width: 3.5; }
+.lbl.you-lbl { fill: var(--blue); filter: brightness(1.35); font: 800 18px var(--display); }
 .arc { fill: none; stroke: var(--c); stroke-width: 3; stroke-linecap: round; }
 .router { fill: var(--ink); }
 .lbl { fill: var(--ink-soft); font-size: 13px; font-weight: 600; text-anchor: middle; }
@@ -217,7 +230,10 @@ section { padding-block: clamp(4rem, 10vw, 8rem) 0; }
 }
 
 @media (max-width: 760px) {
-  .nav nav a:not(.btn) { display: none; }
+  /* Phones keep How-to next to Download; the rest is reachable from the page itself. */
+  .nav nav a:not(.btn):not([href="how-to.html"]) { display: none; }
+  /* Numbers and words stack so the -70 and -80 labels fit side by side. */
+  .scale b { display: block; }
   .fix { grid-template-columns: 1fr; }
   .fix svg { max-width: 360px; }
   .extras ul { grid-template-columns: 1fr; }
@@ -229,5 +245,6 @@ section { padding-block: clamp(4rem, 10vw, 8rem) 0; }
   .airspace { overflow: hidden; }
   .airspace svg { width: 150%; margin-left: -50%; }
   .net.you text { font-size: 34px; }
+  .tag { transform: translateY(-30px) scale(1.5); transform-box: fill-box; transform-origin: center; }
   .ticks text { font-size: 24px; }
 }
