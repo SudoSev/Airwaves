@@ -33,10 +33,35 @@ struct SkyHeaderView: View {
         ) {
             if !isLocationAuthorized {
                 Button("Allow Location", action: requestLocation).buttonStyle(SkyButtonStyle())
+            } else if let channel = health.quieterChannel {
+                quieterChannelNote(channel)
             }
         } panel: {
             proofPanel
         }
+    }
+
+    // shortcut: placeholder URL, set once the GitHub Pages site is live
+    private static let howToURL = URL(string: "https://airwaves.invalid/how-to.html")!
+
+    /// An observation, never an instruction: Airwaves can't change router settings and only hears from this Mac.
+    private func quieterChannelNote(_ channel: Int) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label("Channel \(channel) sounds quieter from here.", systemImage: "waveform.path")
+                .font(.system(size: 15, weight: .semibold))
+            Link(destination: Self.howToURL) {
+                HStack(spacing: 4) {
+                    Text("How to change your router's channel").underline()
+                    Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .semibold))
+                }
+            }
+            .font(.system(size: 14))
+            .foregroundStyle(.white)
+            .padding(.leading, 26) // lines up with the label text, past its icon
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
     }
 
     private var proofPanel: some View {
