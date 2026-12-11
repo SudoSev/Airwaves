@@ -41,8 +41,7 @@ struct SkyHeaderView: View {
         }
     }
 
-    // shortcut: placeholder URL, set once the GitHub Pages site is live
-    private static let howToURL = URL(string: "https://airwaves.invalid/how-to.html")!
+    private static let howToURL = URL(string: "https://sudosev.github.io/Airwaves/how-to.html")!
 
     /// An observation, never an instruction: Airwaves can't change router settings and only hears from this Mac.
     private func quieterChannelNote(_ channel: Int) -> some View {
