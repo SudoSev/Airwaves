@@ -86,4 +86,4 @@ Push a `v*` tag (for example `v1.0.0`). The workflow builds a universal app and 
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Made by Sev Nazarian ([@SudoSev](https://github.com/SudoSev)).
+GPL 3.0, see [LICENSE](LICENSE). Copyright (c) 2026 Sev Nazarian ([@SudoSev](https://github.com/SudoSev)).
