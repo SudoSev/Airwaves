@@ -59,7 +59,7 @@ Builds are not notarized, so macOS Gatekeeper blocks them at first. Use one opti
 - Some Macs report noise only for the connected channel. Missing values show —.
 - 40 MHz networks on 2.4 GHz are drawn assuming the common secondary-channel direction.
 - Wi-Fi networks show no maker name, because macOS hides access-point BSSIDs.
-- LAN Scan covers at most one /24 subnet.
+- LAN Scan covers at most 4,094 addresses (a /20). Larger subnets scan the /20 around this Mac.
 
 ## Build from source
 

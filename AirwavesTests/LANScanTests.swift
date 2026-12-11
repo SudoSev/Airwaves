@@ -31,10 +31,17 @@ struct LANScanTests {
         #expect(LANScan.string(subnet.hosts.last!) == "198.51.100.254")
     }
 
-    @Test func slash16ClampsToContainingSlash24() throws {
+    @Test func slash22UsesFullRange() throws {
+        let subnet = LANScan.subnet(address: try #require(LANScan.ipv4("198.51.101.92")), prefix: 22)
+        #expect(subnet.cidr == "198.51.100.0/22")
+        #expect(subnet.hosts.count == 1022)
+        #expect(LANScan.string(subnet.hosts.last!) == "198.51.103.254")
+    }
+
+    @Test func slash16ClampsToContainingSlash20() throws {
         let subnet = LANScan.subnet(address: try #require(LANScan.ipv4("198.51.100.9")), prefix: 16)
-        #expect(subnet.cidr == "198.51.100.0/24")
-        #expect(subnet.hosts.count == 254)
+        #expect(subnet.cidr == "198.51.96.0/20")
+        #expect(subnet.hosts.count == 4094)
     }
 
     @Test func detectsRandomizedMACs() {

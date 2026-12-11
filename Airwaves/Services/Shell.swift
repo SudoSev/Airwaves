@@ -12,16 +12,19 @@ enum Shell {
         process.standardError = FileHandle.nullDevice // an unread pipe could fill and stall the child
 
         return try await withTaskCancellationHandler {
-            try await Task.detached {
-                try process.run()
-                var data = Data()
-                while case let chunk = out.fileHandleForReading.availableData, !chunk.isEmpty {
-                    data += chunk
-                    onOutput?(String(decoding: data, as: UTF8.self))
+            // The reads block, so they run on a GCD thread: on the cooperative pool they would cap concurrent runs at the core count.
+            try await withCheckedThrowingContinuation { continuation in
+                DispatchQueue.global().async {
+                    do { try process.run() } catch { return continuation.resume(throwing: error) }
+                    var data = Data()
+                    while case let chunk = out.fileHandleForReading.availableData, !chunk.isEmpty {
+                        data += chunk
+                        onOutput?(String(decoding: data, as: UTF8.self))
+                    }
+                    process.waitUntilExit()
+                    continuation.resume(returning: String(decoding: data, as: UTF8.self))
                 }
-                process.waitUntilExit()
-                return String(decoding: data, as: UTF8.self)
-            }.value
+            }
         } onCancel: {
             if process.isRunning { process.terminate() }
         }

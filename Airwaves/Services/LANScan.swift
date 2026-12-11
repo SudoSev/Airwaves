@@ -36,8 +36,8 @@ enum LANScan {
 
     /// Host range of the subnet, network and broadcast addresses excluded.
     static func subnet(address: UInt32, prefix: Int) -> LANSubnet {
-        // shortcut: prefixes shorter than /24 are clamped to the /24 holding this Mac, larger subnets would take too long; upgrade with a smarter sweep
-        let prefix = max(prefix, 24)
+        // shortcut: subnets larger than /20 (4,094 hosts, about a minute) are clamped to the /20 holding this Mac; upgrade with a smarter sweep
+        let prefix = max(prefix, 20)
         let mask = UInt32.max << (32 - prefix)
         let network = address & mask
         let broadcast = network | ~mask
@@ -102,7 +102,7 @@ enum LANScan {
     ) async -> [(ip: String, ms: Double?)] {
         await withTaskGroup(of: (ip: String, ms: Double?)?.self) { group in
             var pending = ips.makeIterator()
-            for _ in 0..<min(32, ips.count) {
+            for _ in 0..<min(64, ips.count) {
                 if let ip = pending.next() { group.addTask { await probe(ip) } }
             }
             var done = 0
