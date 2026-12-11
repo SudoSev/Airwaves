@@ -74,7 +74,7 @@ struct NetworkTableView: View {
                 Text(network.ssid)
                     .fontWeight(network.isConnected ? .bold : .medium)
                     .italic(network.isHidden)
-                    .foregroundStyle(network.isHidden ? .secondary : .primary)
+                    .selectableForeground(network.isHidden ? .secondary : .primary)
             }
             .cell(row)
         }
@@ -94,7 +94,7 @@ struct NetworkTableView: View {
             Text("\(row.avgRSSI) dBm \(SignalTier(rssi: row.avgRSSI).label)")
                 .font(.system(size: 15, weight: .semibold, design: .monospaced))
                 .monospacedDigit()
-                .foregroundStyle(Theme.signalColor(for: row.avgRSSI))
+                .selectableForeground(Theme.signalColor(for: row.avgRSSI))
                 .cell(row)
         }
         .width(150)
@@ -104,7 +104,7 @@ struct NetworkTableView: View {
             let band = row.network.band
             Text(band.rawValue)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Theme.bandColor(for: band))
+                .selectableForeground(Theme.bandColor(for: band))
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
                 .background(Theme.bandColor(for: band).opacity(0.13), in: Capsule())
@@ -120,7 +120,7 @@ struct NetworkTableView: View {
                 if network.centerChannel != network.channelNumber {
                     Text(" · ctr \(network.centerChannel)")
                         .font(.system(size: 12, design: .monospaced))
-                        .foregroundStyle(.secondary)
+                        .selectableForeground(.secondary)
                 }
             }
             .font(.system(size: 15, design: .monospaced))
@@ -143,7 +143,7 @@ struct NetworkTableView: View {
 
         TableColumn("Width", value: \.network.channelWidthMHz) { row in
             Text("\(row.network.channelWidthMHz) MHz")
-                .foregroundStyle(.secondary)
+                .selectableForeground(.secondary)
                 .cell(row)
         }
         .width(80)
@@ -151,7 +151,7 @@ struct NetworkTableView: View {
 
         TableColumn("Mode", value: \.network.modeText) { row in
             Text(row.network.modeText)
-                .foregroundStyle(.secondary)
+                .selectableForeground(.secondary)
                 .cell(row)
         }
         .width(min: 100, ideal: 120)
@@ -162,7 +162,7 @@ struct NetworkTableView: View {
             Text(noise != 0 ? "\(noise) dBm" : "—")
                 .font(.system(size: 15, design: .monospaced))
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .selectableForeground(.secondary)
                 .cell(row)
         }
         .width(85)
@@ -172,7 +172,7 @@ struct NetworkTableView: View {
             let security = row.network.security
             let isWeak = security == "Open" || security == "WEP"
             Label(security, systemImage: isWeak ? "exclamationmark.triangle.fill" : "lock.fill")
-                .foregroundStyle(isWeak ? Theme.warning : Color.primary)
+                .selectableForeground(isWeak ? Theme.warning : Color.primary)
                 .cell(row)
         }
         .width(min: 90, ideal: 100)
@@ -186,7 +186,7 @@ struct NetworkTableView: View {
                     Text(row.lastSeen, format: .relative(presentation: .numeric))
                 }
             }
-            .foregroundStyle(.secondary)
+            .selectableForeground(.secondary)
             .cell(row)
         }
         .width(min: 90, ideal: 110)
@@ -198,7 +198,7 @@ struct NetworkTableView: View {
         TableColumn("BSSID", value: \.network.bssidText) { row in
             Text(row.network.bssidText)
                 .font(.system(size: 14, design: .monospaced))
-                .foregroundStyle(.secondary)
+                .selectableForeground(.secondary)
                 .cell(row)
         }
         .width(min: 130, ideal: 150)
@@ -208,7 +208,7 @@ struct NetworkTableView: View {
             Text("\(row.network.frequencyMHz) MHz")
                 .font(.system(size: 15, design: .monospaced))
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .selectableForeground(.secondary)
                 .cell(row)
         }
         .width(95)
@@ -218,7 +218,7 @@ struct NetworkTableView: View {
             Text("\(row.network.signalPercent)%")
                 .font(.system(size: 15, design: .monospaced))
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .selectableForeground(.secondary)
                 .cell(row)
         }
         .width(80)
@@ -228,7 +228,7 @@ struct NetworkTableView: View {
             Text(row.network.snr.map { "\($0) dB" } ?? "—")
                 .font(.system(size: 15, design: .monospaced))
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .selectableForeground(.secondary)
                 .cell(row)
         }
         .width(70)
@@ -251,7 +251,7 @@ struct NetworkTableView: View {
         Text("\(value) dBm")
             .font(.system(size: 15, design: .monospaced))
             .monospacedDigit()
-            .foregroundStyle(.secondary)
+            .selectableForeground(.secondary)
             .cell(row)
     }
 }
@@ -297,6 +297,30 @@ private struct SignalMeter: View {
 private extension View {
     /// Shared cell look: 15pt type and enough padding for ~40pt rows; inactive networks are dimmed.
     func cell(_ row: TrackedNetwork) -> some View {
-        font(.system(size: 15)).padding(.vertical, 9).opacity(row.isActive ? 1 : 0.5)
+        font(.system(size: 15)).padding(.vertical, 9).modifier(Dimmed(isDimmed: !row.isActive))
+    }
+
+    /// Colored and gray text turns white on the solid selection, where yellow and green fail contrast; bars keep their color.
+    func selectableForeground(_ style: some ShapeStyle) -> some View {
+        modifier(SelectableForeground(style: AnyShapeStyle(style)))
+    }
+}
+
+private struct SelectableForeground: ViewModifier {
+    let style: AnyShapeStyle
+    @Environment(\.backgroundProminence) private var prominence
+
+    func body(content: Content) -> some View {
+        content.foregroundStyle(prominence == .increased ? AnyShapeStyle(.white) : style)
+    }
+}
+
+private struct Dimmed: ViewModifier {
+    let isDimmed: Bool
+    @Environment(\.backgroundProminence) private var prominence
+
+    // Any dimming on the solid selection drops white text below 4.5:1, so the selected row is never dimmed.
+    func body(content: Content) -> some View {
+        content.opacity(isDimmed && prominence != .increased ? 0.5 : 1)
     }
 }

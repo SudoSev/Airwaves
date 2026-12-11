@@ -51,6 +51,7 @@ struct WiFiAnalyzerView: View {
                         .help("Adds BSSID, width, mode, noise, SNR and more")
                 }
                 NetworkTableView(scanner: scanner, networks: filteredNetworks, moreDetails: moreDetails, sortOrder: $sortOrder)
+                    .overlay { if filteredNetworks.isEmpty { emptyList } }
             }
             .padding(.horizontal, 28)
             .padding(.vertical, 16)
@@ -64,6 +65,18 @@ struct WiFiAnalyzerView: View {
         case .signal:
             SignalGraphView(networks: graphNetworks, selectedBand: graphBand, now: scanner.lastScanDate ?? .now)
     }
+    }
+
+    @ViewBuilder private var emptyList: some View {
+        let query = search.trimmingCharacters(in: .whitespaces)
+        if scanner.lastScanDate == nil {
+            ContentUnavailableView("Scanning nearby networks", systemImage: "wifi")
+        } else if !query.isEmpty {
+            ContentUnavailableView.search(text: query)
+        } else {
+            ContentUnavailableView("No networks found", systemImage: "wifi.slash",
+                                   description: Text("Check that Wi-Fi is on, or choose All bands."))
+        }
     }
 
     var body: some View {
