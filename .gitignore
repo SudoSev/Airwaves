@@ -17,3 +17,6 @@ DerivedData/
 
 # Personal signing team (see Config/Debug.xcconfig)
 Config/Local.xcconfig
+
+# Impeccable design tool settings, local only
+.impeccable/
