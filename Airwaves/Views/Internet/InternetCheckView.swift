@@ -6,9 +6,6 @@ struct InternetCheckView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ScreenBar(title: "Internet Check") {
-                reportMenu
-            }
             header
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
@@ -29,6 +26,8 @@ struct InternetCheckView: View {
             Button("Save as PDF...") { report.map(ProviderReport.savePDF) }
             Button("Copy as Text") { report.map(ProviderReport.copy) }
         }
+        .menuStyle(.button)
+        .buttonStyle(SkyButtonStyle())
         .fixedSize()
         .disabled(model.verdict == nil)
     }
@@ -51,6 +50,7 @@ struct InternetCheckView: View {
             } else if let checkedAt = model.checkedAt, !model.isRunning {
                 HStack(spacing: 12) {
                     Button("Run Again") { Task { await model.run() } }.buttonStyle(SkyButtonStyle())
+                    reportMenu
                     Text("Checked \(Text(checkedAt, style: .relative)) ago").font(.system(size: 14))
                 }
             }

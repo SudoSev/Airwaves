@@ -8,7 +8,6 @@ struct SpeedTestView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ScreenBar(title: "Speed Test")
             header
             if case .idle = model.state, model.history.isEmpty {
                 ContentUnavailableView("No tests yet", systemImage: "speedometer", description: Text("Click Start Test to measure your internet speed."))

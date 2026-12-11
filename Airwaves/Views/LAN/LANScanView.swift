@@ -16,9 +16,6 @@ struct LANScanView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ScreenBar(title: "LAN Scan") {
-                SearchField(prompt: "Search devices", text: $search)
-            }
             content
         }
         .background(Theme.windowBackground)
@@ -37,6 +34,12 @@ struct LANScanView: View {
             } else {
                 VStack(spacing: 0) {
                     header
+                    HStack {
+                        Text("Devices").font(.system(size: 20, weight: .semibold))
+                        Spacer()
+                        SearchField(prompt: "Search devices", text: $search)
+                    }
+                    .padding([.horizontal, .top], 20)
                     deviceTable
                         .overlay {
                             if model.devices.isEmpty && !isScanning {

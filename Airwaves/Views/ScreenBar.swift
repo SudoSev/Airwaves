@@ -37,18 +37,6 @@ struct ScreenBar<Leading: View, Trailing: View>: View {
     }
 }
 
-extension ScreenBar where Leading == EmptyView, Trailing == EmptyView {
-    init(title: String) {
-        self.init(title: title, leading: { EmptyView() }, trailing: { EmptyView() })
-    }
-}
-
-extension ScreenBar where Leading == EmptyView {
-    init(title: String, @ViewBuilder trailing: () -> Trailing) {
-        self.init(title: title, leading: { EmptyView() }, trailing: trailing)
-    }
-}
-
 struct SearchField: View {
     let prompt: String
     @Binding var text: String

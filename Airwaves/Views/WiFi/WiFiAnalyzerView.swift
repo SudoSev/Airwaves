@@ -68,6 +68,15 @@ struct WiFiAnalyzerView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            SkyHeaderView(
+                health: health,
+                // macOS can report access as granted yet still withhold every name (seen after re-signing the app).
+                isLocationAuthorized: locationManager.isAuthorized
+                    && !(!scanner.tracked.isEmpty && scanner.trackedNetworks.allSatisfy(\.network.isHidden)),
+                now: scanner.lastScanDate ?? .now,
+                requestLocation: locationManager.requestPermission
+            )
+
             ScreenBar(title: "Wi-Fi Analyzer") {
                 SegmentedControl(title: "View", options: ViewMode.allCases, label: \.rawValue, selection: $viewMode)
 
@@ -112,15 +121,6 @@ struct WiFiAnalyzerView: View {
 
                 SearchField(prompt: "SSID, BSSID, security, mode", text: $search)
             }
-
-            SkyHeaderView(
-                health: health,
-                // macOS can report access as granted yet still withhold every name (seen after re-signing the app).
-                isLocationAuthorized: locationManager.isAuthorized
-                    && !(!scanner.tracked.isEmpty && scanner.trackedNetworks.allSatisfy(\.network.isHidden)),
-                now: scanner.lastScanDate ?? .now,
-                requestLocation: locationManager.requestPermission
-            )
 
             // Changing the id swaps the content, so the transition crossfades view mode and band switches.
             ZStack {
