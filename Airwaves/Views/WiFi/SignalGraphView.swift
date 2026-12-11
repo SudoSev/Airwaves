@@ -78,7 +78,8 @@ struct SignalGraphView: View {
             }
         }
         .chartLegend(.hidden)
-        .chartXScale(domain: start...now)
+        // Room for a time label on the newest tick; without it Charts truncates that label at the edge.
+        .chartXScale(domain: start...now, range: .plotDimension(endPadding: 24))
         .chartYScale(domain: -100 ... -20)
         .chartXAxis {
             AxisMarks { _ in
