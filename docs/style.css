@@ -239,14 +239,19 @@ section { padding-block: clamp(4rem, 10vw, 8rem) 0; }
   .router-head { position: static; }
   /* Neighbor names get too small to read once the graph shrinks; keep only "You". */
   .net:not(.you) text { display: none; }
-  /* Crop to channels 4 to 11 so the hop stays big enough to read. */
   /* Room above the raised chips, which the overflow clip would otherwise cut off. */
   .airspace { overflow: hidden; padding-top: 2.5rem; }
   /* Zoom into the verdict banner, the quieter-channel note and the first rows. */
   .shot-frame { aspect-ratio: 800 / 580; }
   .shot-frame img { position: absolute; width: 187.5%; max-width: none; left: -25%; top: -6.9%; }
-  .airspace svg { width: 150%; margin-left: -50%; }
   .net.you text { font-size: 34px; }
   .tag { transform: translateY(-30px) scale(1.5); transform-box: fill-box; transform-origin: center; }
-  .ticks text { font-size: 24px; }
+  .ticks text { font-size: 30px; }
+}
+
+/* Phones: the full 1 to 11 graph gets small, so its labels and chips grow. */
+@media (max-width: 480px) {
+  .ticks text { font-size: 40px; }
+  .net.you text { font-size: 48px; }
+  .tag { transform: translateY(-50px) scale(2); }
 }
