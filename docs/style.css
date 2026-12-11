@@ -119,7 +119,7 @@ section { padding-block: clamp(4rem, 10vw, 8rem) 0; }
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 1531 / 560;
+  aspect-ratio: 1500 / 630;
   object-fit: cover;
   object-position: top;
   margin-top: 3rem;
