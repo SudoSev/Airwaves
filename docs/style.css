@@ -97,7 +97,7 @@ section { padding-block: clamp(4rem, 10vw, 8rem) 0; }
 .tag.clear { opacity: 0; }
 .play .tag.clear { animation: fade-in 0.6s var(--ease-out) 1.6s both; }
 
-.airspace figcaption { display: grid; margin-top: 1.25rem; font: 600 1.125rem var(--display); }
+.airspace figcaption { display: grid; margin-top: 1.25rem; font: 600 1.25rem var(--display); }
 .airspace figcaption span { grid-area: 1 / 1; }
 .cap-before { color: var(--ink-soft); }
 .cap-after { color: var(--blue); filter: brightness(1.35); opacity: 0; }
@@ -115,18 +115,16 @@ section { padding-block: clamp(4rem, 10vw, 8rem) 0; }
 .shot .copy { display: grid; gap: 1.25rem; max-width: 40rem; }
 .shot .copy p { color: var(--ink-soft); font-size: 1.125rem; }
 /* Cropped to the verdict header and the first rows of the table. */
-.shot img {
-  display: block;
-  width: 100%;
-  height: auto;
+.shot-frame {
+  position: relative;
+  overflow: hidden;
   aspect-ratio: 1500 / 630;
-  object-fit: cover;
-  object-position: top;
   margin-top: 3rem;
   border-radius: 12px;
   border: 1px solid var(--line);
   box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.7);
 }
+.shot-frame img { display: block; width: 100%; height: auto; }
 
 .scale { margin-top: 2.5rem; max-width: 34rem; }
 .scale p { color: var(--ink-soft); }
@@ -242,7 +240,11 @@ section { padding-block: clamp(4rem, 10vw, 8rem) 0; }
   /* Neighbor names get too small to read once the graph shrinks; keep only "You". */
   .net:not(.you) text { display: none; }
   /* Crop to channels 4 to 11 so the hop stays big enough to read. */
-  .airspace { overflow: hidden; }
+  /* Room above the raised chips, which the overflow clip would otherwise cut off. */
+  .airspace { overflow: hidden; padding-top: 2.5rem; }
+  /* Zoom into the verdict banner, the quieter-channel note and the first rows. */
+  .shot-frame { aspect-ratio: 800 / 580; }
+  .shot-frame img { position: absolute; width: 187.5%; max-width: none; left: -25%; top: -6.9%; }
   .airspace svg { width: 150%; margin-left: -50%; }
   .net.you text { font-size: 34px; }
   .tag { transform: translateY(-30px) scale(1.5); transform-box: fill-box; transform-origin: center; }
